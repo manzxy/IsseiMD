@@ -22,6 +22,7 @@ const { isViewOnce, isDownloadableMedia, downloadMedia, sendMedia } = require('.
 const { resolveIdentity, participantMatches, needsRegister } = require('./access');
 const { onGroupStub } = require('./groupDetect');
 const rental = require('../lib/billing/rental');
+const accessGate = require('./accessGate');
 
 const sewaHintAt = new Map();
 
@@ -120,6 +121,32 @@ async function handleIncomingMessage(sock, m) {
         if (user?.banned.active && !isOwner) return;
         if (group?.banned.active && !isOwner) return;
         if (db.data.settings.maintenance && !isRootOwner) return;
+
+        const gate = await accessGate.check(sock, m, {
+            from, isGroup, body, kind, unwrapped, user, group, identity,
+            senderNumber, isOwner, isRootOwner, config
+        });
+        if (gate?.notice) {
+            try { await sock.sendMessage(from, { text: gate.notice }, { quoted: m }); } catch {}
+        }
+        if (gate?.blocked) {
+            if (gate.text) {
+                try {
+                    if (typeof sock.sendUniversalButton === 'function') {
+                        await sock.sendUniversalButton(from, {
+                            title: '🔐 AKSES BOT DIKUNCI',
+                            body: gate.text,
+                            footer: config.footerText
+                        }, [button.quick('🔄 Cek Verifikasi', `${config.prefix}verify`)], m);
+                    } else {
+                        await sock.sendMessage(from, { text: gate.text }, { quoted: m });
+                    }
+                } catch {
+                    try { await sock.sendMessage(from, { text: gate.text }, { quoted: m }); } catch {}
+                }
+            }
+            return;
+        }
 
         // RVO otomatis per grup (default mati). Hanya untuk pesan view-once
         // yang bukan command, supaya handler tetap memproses .rvo manual.

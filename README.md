@@ -12,7 +12,7 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-122%20file%20%C2%B7%20411%20command-FF5DA2)
+![Plugins](https://img.shields.io/badge/plugins-123%20file%20%C2%B7%20415%20command-FF5DA2)
 ![Panel](https://img.shields.io/badge/panel-aurora%20glass-3D8BFF)
 
 </div>
@@ -21,6 +21,23 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 > Gunakan bot ini hanya di akun, grup, dan kontak yang kamu kelola atau yang sudah memberi izin.
 > Otomatisasi WhatsApp di luar ketentuan resmi berisiko membuat akun dibatasi atau diblokir.
 > Semua risiko ditanggung pengguna yang menjalankan bot.
+
+---
+
+## Channel & Grup Resmi
+
+Bergabung dulu ke channel dan grup resmi IsseiMD untuk bisa memakai bot:
+
+- 📢 **Channel WhatsApp Resmi:** [IsseiMD Channel](https://whatsapp.com/channel/0029VbBS8ys0G0XnmJFRiV2v)
+- 👥 **Grup Chat Resmi:** [IsseiMD Community Group](https://chat.whatsapp.com/KWdFVJRekex5eXorrEGGxp?s=cl&p=a&iam=2)
+
+Setelah bergabung, ketik:
+
+```text
+.verify
+```
+
+User yang belum bergabung ke channel dan grup akan mendapatkan pesan gate. Pengecualian: Owner/Root Owner, Jadibot, grup yang sedang menyewa bot, dan nomor penyewa bot.
 
 ---
 
@@ -39,7 +56,7 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 122 file • 411 command
+- **Plugin:** 123 file • 415 command
 - **Kategori:** 15
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
@@ -73,6 +90,7 @@ Kondisi saat ini:
 - **Profile canvas** dengan foto profil WhatsApp, statistik, pasangan sesuai gender, level, mood, dan caption teks lengkap.
 - **Cek SN** `.ceksn` dengan tombol copy.
 - **Notifikasi GitHub:** commit baru di repo GitHub dikirim otomatis ke channel WhatsApp dengan daftar file/folder yang berubah.
+- **Gate akses:** user wajib bergabung ke channel dan grup resmi sebelum memakai bot; pengecualian owner, jadibot, dan sewa bot.
 
 ---
 
@@ -96,6 +114,7 @@ Kondisi saat ini:
 - Alias pencarian: `Kirito`, `Artoria Pendragon`, `Tanya Degurechaff`, `Sung Jin-Woo`, `Tsunade Senju`, `Medusa`, dll.
 - `.daftar` wajib gender dan `.setgender L/P` untuk akun lama.
 - Menambahkan notifikasi commit GitHub ke channel WhatsApp lewat `.github`.
+- Menambahkan gate akses wajib join channel dan grup untuk user; pengecualian owner, jadibot, dan sewa bot.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
@@ -265,6 +284,19 @@ githubNotify: {
     repo: '',
     branch: 'main',
     intervalSec: 15
+},
+accessGate: {
+    enabled: true,
+    requireChannel: true,
+    requireGroup: true,
+    channelInvite: '0029VbBS8ys0G0XnmJFRiV2v',
+    channelUrl: 'https://whatsapp.com/channel/0029VbBS8ys0G0XnmJFRiV2v',
+    groupInvite: 'KWdFVJRekex5eXorrEGGxp',
+    groupUrl: 'https://chat.whatsapp.com/KWdFVJRekex5eXorrEGGxp?s=cl&p=a&iam=2',
+    exemptRent: true,
+    exemptJadibot: true,
+    notifyCooldownSec: 30,
+    verifyCommands: ['verify', 'cekjoin', 'cekgate', 'cekakses']
 }
 ```
 
@@ -294,6 +326,36 @@ Catatan:
 - Saat restart, hanya jadibot berstatus `open` yang dipulihkan otomatis.
 - `scripts/dev.js` adalah supervisor yang restart saat source berubah.
 - Setelah mengubah `.env`, `config.js`, atau `node_modules`: `pm2 restart IsseiMD --update-env`.
+
+---
+
+## Gate Akses Wajib
+
+Semua user wajib bergabung ke **Channel WhatsApp** dan **Grup WhatsApp** sebelum bisa memakai bot.
+
+- 📢 Channel WhatsApp Resmi: <https://whatsapp.com/channel/0029VbBS8ys0G0XnmJFRiV2v>
+- 👥 Grup Chat Resmi: <https://chat.whatsapp.com/KWdFVJRekex5eXorrEGGxp?s=cl&p=a&iam=2>
+
+**Cara verifikasi:**
+
+1. Tap kedua link dan bergabung.
+2. Ketik `.verify` / `.cekjoin` / `.cekgate` / `.cekakses`.
+3. Jika keanggotaan channel belum terdeteksi otomatis, forward 1 pesan dari channel ke bot.
+
+**Yang dikecualikan:**
+
+- Root Owner / Owner
+- Jadibot (`sock.isJadibot`)
+- Grup yang sedang menyewa bot (`group.rent.active`)
+- User yang sedang menyewa bot (nomor penyewa di data sewa)
+
+**Catatan teknis:**
+
+- Keanggotaan grup dicek langsung dari `groupMetadata` grup resmi.
+- Keanggotaan channel dicoba lewat daftar follower; jika WhatsApp tidak mengizinkan daftar follower untuk akun biasa, verifikasi channel memakai forward pesan channel.
+- Command gate: `src/handler/accessGate.js`
+- Plugin verifikasi: `src/plugins/main/verify.js`
+- Konfigurasi: `config.accessGate` (`enabled`, `requireChannel`, `requireGroup`, `channelInvite`, `channelUrl`, `groupInvite`, `groupUrl`, `exemptRent`, `exemptJadibot`, `notifyCooldownSec`, `verifyCommands`).
 
 ---
 
@@ -530,7 +592,7 @@ Command owner:
 
 | Area | Contoh Command |
 | --- | --- |
-| Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.afk` |
+| Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk` |
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
 | AI & Media | `.obrol`, `.wink`, `.typography`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |

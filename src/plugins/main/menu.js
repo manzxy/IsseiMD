@@ -67,19 +67,28 @@ function header(ctx) {
         /[^\p{L}\p{N}\s]/gu, ''
     ).trim();
 
+    const now = new Date();
+    const timeZone = config.timezone || 'Asia/Jakarta';
     const date = new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
-        timeZone: config.timezone || 'Asia/Jakarta'
-    }).format(new Date());
+        timeZone
+    }).format(now);
+    const time = new Intl.DateTimeFormat('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone
+    }).format(now);
 
     return [
-        `✦ *${config.botName}*`,
-        '_Your Smart WhatsApp Assistant_',
+        `╭─「 ✦ ${config.botName} 」`,
+        '│  Smart WhatsApp Assistant',
+        '╰──────────────────',
         '',
-        `👋 ${greet}, *${ctx.pushname || 'User'}*!`,
-        `📅 ${date}`
+        `👋 ${greet}, *${ctx.pushname || 'User'}*`,
+        `🗓️ ${date}  ·  🕒 ${time} WIB`
     ].join('\n');
 }
 
@@ -197,14 +206,17 @@ function visibleGrouped(ctx, grouped) {
 function categoryBlock(cat, list, prefix) {
     const m = meta(cat);
     const items = sortFeatures(list);
+    const cmds = items.reduce((n, p) => n + (p.meta?.commands?.length || p.commands?.length || 0), 0);
 
     const rows = items.map((p, i) =>
-        `│ ${String(i + 1).padStart(2, '0')}. ${prefix}${primary(p)}${marksOf(p)}`
+        `│  ${String(i + 1).padStart(2, '0')}. ${prefix}${primary(p)}${marksOf(p)}`
     );
 
     return [
         '',
-        `╭─「 ${m.icon || '📁'} ${m.label} · ${items.length} fitur 」`,
+        `╭─「 ${m.icon || '📁'} *${m.label}* 」`,
+        `│  ${items.length} fitur  ·  ${cmds} command`,
+        '├──────────────────',
         ...rows,
         '╰──────────────────'
     ].join('\n');
@@ -375,46 +387,34 @@ function buildSearchMenu(ctx, grouped, keyword, page) {
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 function buildMainMenu(ctx, grouped) {
+    const p = ctx.prefix;
     const totalKategori = Object.keys(grouped).length;
     const totalFitur = featureTotal(grouped);
-    const greet = getGreeting();
+    const totalCommand = commandTotal(grouped);
+    const prefixList = config.multiPrefix ? config.prefixes.join(' ') : config.prefix;
 
     return [
-        `╭─「 ✦ ${config.botName} 」`,
-        '│ _Your Smart WhatsApp Assistant_',
-        '╰────────────────────',
+        header(ctx),
         '',
-        `✧ ${greet}, *${ctx.pushname || 'Teman'}*! 👋`,
+        '✨ *SOROTAN FITUR*',
+        `◦ \`${p}rp\` — Roleplay Center`,
+        `◦ \`${p}kencan\` — Kencan interaktif`,
+        `◦ \`${p}obrol\` — Ngobrol AI / waifu`,
+        `◦ \`${p}typography\` — Video Typography`,
+        `◦ \`${p}wink\` — AI UHD / HD`,
         '',
-        'Selamat datang! Aku siap menemani dan membantu berbagai kebutuhanmu.',
+        '📊 *RINGKASAN*',
+        `◦ Kategori : *${totalKategori}*`,
+        `◦ Fitur    : *${totalFitur}*`,
+        `◦ Command  : *${totalCommand}*`,
+        `◦ Prefix   : \`${prefixList}\``,
         '',
-        '╭─「 ✨ JELAJAHI FITUR 」',
-        '│',
-        '│ 📥 Downloader & Media',
-        '│ 🧠 Artificial Intelligence',
-        '│ 🎮 Games & Entertainment',
-        '│ 🔎 Search & Information',
-        '│ 🛠️ Tools & Utilities',
-        '│',
-        '│ Dan masih banyak fitur lainnya.',
-        '╰────────────────────',
+        '⚡ *AKSES CEPAT*',
+        `◦ \`${p}menu cari <kata>\` — cari fitur`,
+        `◦ \`${p}allmenu\` — semua fitur`,
+        `◦ \`${p}ping\` — cek status bot`,
         '',
-        '╭─「 📊 BOT OVERVIEW 」',
-        `│ ◦ Kategori : ${totalKategori}`,
-        `│ ◦ Fitur     : ${totalFitur}`,
-        `│ ◦ Prefix    : ${ctx.prefix}`,
-        '╰────────────────────',
-        '',
-        '╭─「 🚀 MULAI SEKARANG 」',
-        '│ Pilih kategori melalui tombol',
-        '│ *Jelajahi Fitur* di bawah ini.',
-        '│',
-        `│ 🔎 ${ctx.prefix}menu cari video`,
-        `│ 📚 ${ctx.prefix}allmenu`,
-        '╰────────────────────',
-        '',
-        '_Simple, helpful, and always ready for you._',
-        '',
+        '_Semua kategori ada di tombol *Menu IsseiMD* di bawah._',
         `© ${config.botName}`
     ].join('\n');
 }
@@ -425,43 +425,45 @@ function buildMainMenu(ctx, grouped) {
 
 function buildSections(ctx, grouped) {
     const p = ctx.prefix;
+    const categories = sortedCategories(grouped).map((cat) => {
+        const list = grouped[cat];
+        const cmds = list.reduce((n, plugin) => n + (plugin.meta?.commands?.length || plugin.commands?.length || 0), 0);
+        return {
+            title: `${meta(cat).icon || '📁'} ${meta(cat).label}`,
+            description: `${list.length} fitur • ${cmds} command`,
+            id: `${p}menu ${cat}`
+        };
+    });
 
-    const categories = sortedCategories(grouped).map((cat) => ({
-        title: `${meta(cat).icon || '📁'}  ${meta(cat).label}`,
-        description: `Lihat ${grouped[cat].length} fitur tersedia`,
-        id: `${p}menu ${cat}`
-    }));
+    const catSections = [];
+    if (categories.length) {
+        catSections.push({ title: '📚 KATEGORI UTAMA', rows: categories.slice(0, 8) });
+        if (categories.length > 8) catSections.push({ title: '🧩 KATEGORI LAINNYA', rows: categories.slice(8) });
+    }
 
     return [
         button.list(
-            '🌐 Jelajahi Fitur',
+            '✨ Menu IsseiMD',
             [
                 {
-                    rows: categories
-                },
-                {
-                    title: '🤖 BOT INFORMATION',
+                    title: '✦ FITUR UNGGULAN',
                     rows: [
-                        {
-                            title: '📚 Semua Menu',
-                            description: 'Lihat seluruh fitur bot',
-                            id: `${p}allmenu`
-                        },
-                        {
-                            title: '⚡ Ping',
-                            description: 'Cek kecepatan respons bot',
-                            id: `${p}ping`
-                        },
-                        {
-                            title: '⏱️ Runtime',
-                            description: 'Lihat lama bot aktif',
-                            id: `${p}runtime`
-                        },
-                        {
-                            title: '👑 Owner',
-                            description: 'Informasi pemilik bot',
-                            id: `${p}owner`
-                        }
+                        { title: '💞 Roleplay Center', description: 'Waifu/husbu, harem, kencan, quest', id: `${p}rp` },
+                        { title: '🎬 Typography Video', description: '1–10 foto jadi video aesthetic', id: `${p}typography` },
+                        { title: '🎨 Wink AI', description: 'AI UHD/HD foto & video', id: `${p}wink` },
+                        { title: '🧠 Ngobrol AI', description: 'Chat bebas dengan waifu/husbu', id: `${p}obrol` }
+                    ]
+                },
+                ...catSections,
+                {
+                    title: '🤖 BOT & AKUN',
+                    rows: [
+                        { title: '📖 Semua Menu', description: `Lihat seluruh ${featureTotal(grouped)} fitur`, id: `${p}allmenu` },
+                        { title: '🏓 Ping', description: 'Cek kecepatan & status bot', id: `${p}ping` },
+                        { title: '⏱️ Runtime', description: 'Lihat uptime bot & VPS', id: `${p}runtime` },
+                        { title: '👤 Profil', description: 'Kartu profil & statistikmu', id: `${p}profile` },
+                        { title: '🪪 Cek SN', description: 'Lihat & salin SN pendaftaran', id: `${p}ceksn` },
+                        { title: '👑 Owner', description: 'Informasi pemilik bot', id: `${p}owner` }
                     ]
                 }
             ]
