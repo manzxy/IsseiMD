@@ -150,6 +150,33 @@ module.exports = {
             closeWaiting(key);
             return await reply('Sesi typography dibatalkan.');
         }
+        if (/^(features?|fitur|list|daftar)$/.test(arg)) {
+            return await reply(
+                `✨ *FITUR TYPOGRAPHY VIDEO*\n` +
+                `━━━━━━━━━━━━━━\n\n` +
+                `• *${prefix}${command}* → HD 1080p • 60fps\n` +
+                `• *${prefix}${command} ringan* → Ringan 720p • 30fps\n` +
+                `• *${prefix}${command} batal* → batalkan sesi\n\n` +
+                `Cara pakai:\n` +
+                `1. Mulai sesi dengan command di atas.\n` +
+                `2. Kirim foto satu per satu (1–10 foto).\n` +
+                `3. Ketik *${prefix}${command}* lagi untuk mulai render.\n\n` +
+                `_Bisa juga reply foto dengan caption command._`
+            );
+        }
+        if (/^(help|bantuan|status)$/.test(arg)) {
+            return await reply(
+                `🎬 *TYPOGRAPHY VIDEO*\n\n` +
+                `Command: *${prefix}${command}*\n` +
+                `Usage: ${ctx.prefix}${command} [ringan]\n\n` +
+                `Kirim foto satu per satu, lalu ketik command ini lagi untuk render.\n` +
+                `Maksimal ${maxPhotos} foto, ${Math.round(maxBytes / 1024 / 1024)} MB per foto.\n\n` +
+                `Contoh:\n` +
+                `• ${prefix}${command} ringan\n` +
+                `• reply foto + caption ${prefix}${command}\n` +
+                `• ${prefix}${command} batal`
+            );
+        }
         if (rendering.has(key)) return await reply('⏳ Video typography milikmu masih dirender. Tunggu sampai selesai, ya.');
 
         const wantLight = /\b(ringan|light|720p?|cepat)\b/i.test(arg);
@@ -190,13 +217,26 @@ module.exports = {
     },
     async before(m, ctx) {
         if (!ctx?.user || !ctx?.from) return false;
-        const key = keyOf(ctx);
-        const session = waiting.get(key);
-        if (!session) return false;
-        const body = String(ctx.body || '').trim();
-        if (isCommand(body)) return false;
         const node = imageNodeOf(m, null);
         if (!node) return false;
+        const body = String(ctx.body || '').trim();
+        const key = keyOf(ctx);
+        let session = waiting.get(key);
+
+        if (!session && isCommand(body)) {
+            const match = body.match(/^[.!\/#~]([a-zA-Z0-9_-]+)(?:\s+([\s\S]*))?$/);
+            const cmd = match?.[1]?.toLowerCase();
+            if (!cmd || !['typography', 'typo'].includes(cmd)) return false;
+            const rest = String(match[2] || '').trim().toLowerCase();
+            if (/^(features?|fitur|list|daftar|help|bantuan|batal|cancel|stop)\b/.test(rest)) return false;
+            const quality = /\b(ringan|light|720p?|cepat)\b/i.test(rest) ? LIGHT : HD;
+            session = { quality, photos: [], timer: null };
+            waiting.set(key, session);
+            resetTimer(ctx.sock, m, ctx, key, session);
+            return false;
+        }
+
+        if (!session || isCommand(body)) return false;
         const config = ctx.config || {};
         const maxPhotos = Math.max(1, Number(config?.typography?.maxPhotos) || 10);
         const maxBytes = Math.max(1024 * 1024, Number(config?.typography?.maxPhotoBytes) || 20 * 1024 * 1024);

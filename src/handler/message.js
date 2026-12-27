@@ -80,7 +80,7 @@ async function handleIncomingMessage(sock, m) {
         if (!m.key.fromMe && botSettings.get(sock).autoRead) sock.readMessages([m.key]).catch(() => {});
 
         let { body, mtype, unwrapped, kind, data } = extractAllText(m);
-        if (kind === 'unknown' || kind === 'protocol') return;
+        if (kind === 'unknown' || kind === 'protocol' || kind === 'album') return;
         if (kind === 'poll') messageStore.remember(m);          // dibutuhkan untuk membaca suara polling
 
         const from = remote;

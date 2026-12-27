@@ -111,7 +111,8 @@ Kondisi saat ini:
 - **Profil:** caption teks lengkap kembali dikirim di bawah canvas, foto profil WhatsApp dipakai dengan fallback inisial, label “Saldo Koin” diganti “Saldo Rupiah”, dan pasangan ditampilkan sesuai gender saja.
 - **Kartu waifu/husbu:** foto karakter berubah menjadi profile card canvas + watermark `© IsseiMD`, badge `UTAMA`, `MENIKAH`, level, mood, dan caption teks lengkap.
 - **Wink AI:** memperbaiki bug `minted.gid`, parsing `--params`, timeout jaringan, lokasi cache GID, deteksi MIME, cleanup temp, guard per-user, dan fallback kirim dokumen.
-- **Typography:** memperbaiki pemetaan foto ke seluruh scene kartu dan menambahkan mode multi-foto 1–10 foto dengan skip foto yang gagal dimuat.
+- **Typography:** memperbaiki pemetaan foto ke seluruh scene kartu, mode multi-foto 1–10 foto, dan race condition album (`albumMessage`) saat beberapa foto dikirim sekaligus.
+- **Album message:** placeholder `albumMessage` tidak lagi diproses sebagai pesan biasa; foto-foto album tetap masuk ke sesi Typography.
 - **Ping/Runtime:** dibangun ulang dengan desain iOS Light/Dark.
 - **Roleplay claim:** user lain tidak bisa melamar karakter yang sudah dimiliki; user yang sama juga tidak bisa melamar karakter yang sama dua kali.
 
@@ -692,6 +693,21 @@ Waktu dapat berbeda tergantung CPU dan antrean.
 - API key Gemini/KiPay/Capriole jangan ditulis di source atau log.
 - Root Owner memiliki akses penuh ke plugin berbahaya seperti `.eval`, `.exec`, edit file, dan upload plugin.
 - Data dari layanan luar (MyAnimeList, AniList, Pinterest, Gemini, Wink/Meitu) mengikuti ketentuan masing-masing layanan.
+
+---
+
+## Terima Kasih
+
+Terima kasih kepada:
+
+- Semua pengguna dan siapa pun yang sudah mencoba IsseiMD, memberi masukan, dan melaporkan bug.
+- [zapo-js](https://zapo.to/) sebagai pustaka WhatsApp Web API multi-device.
+- [Fanzadigital/Wink-AI](https://github.com/Fanzadigital/Wink-AI) dan [ValdazGT/wink-ai](https://github.com/ValdazGT/wink-ai) untuk protokol dan CLI Wink AI.
+- [NimzzAI/fitur](https://github.com/NimzzAI/fitur) untuk template dan renderer Typography Video.
+- [MyAnimeList](https://myanimelist.net/) dan [AniList](https://anilist.co/) atas data karakter anime.
+- [Pinterest](https://www.pinterest.com/) sebagai sumber gambar suasana kencan.
+- [Google AI Studio / Gemini API](https://aistudio.google.com/) untuk layanan AI chat.
+- Pengembang [Node.js](https://nodejs.org/), [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas), [sharp](https://sharp.pixelplumbing.com/), dan [ffmpeg](https://ffmpeg.org/).
 
 ---
 
