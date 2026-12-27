@@ -18,7 +18,7 @@ function statusText(prefix) {
         `Status   : *${s.enabled ? 'AKTIF' : 'MATI'}*\n` +
         `Repo     : ${s.repo ? `*${s.repo}*` : '_belum diatur_'}\n` +
         `Branch   : *${s.branch}*\n` +
-        `Interval : *${s.intervalMin} menit*\n` +
+        `Interval : *${s.intervalSec} detik*\n` +
         `Channel  : ${s.channel ? `\`${s.channel}\`` : '_belum diatur_ (pakai .setch)'}\n` +
         `Token    : ${s.tokenConfigured ? 'terbaca dari env' : 'tidak ada (public API)'}\n` +
         `Baseline : ${s.empty ? 'repo kosong' : s.seeded ? `sudah (${String(s.lastSha || '').slice(0, 7)})` : 'belum'}\n` +
@@ -27,7 +27,8 @@ function statusText(prefix) {
         `*Perintah:*\n` +
         `• \`${prefix}github <owner/repo> [branch]\`\n` +
         `• \`${prefix}github on\` / \`${prefix}github off\`\n` +
-        `• \`${prefix}github interval <menit>\`\n` +
+        `• \`${prefix}github interval <detik>\` (5–3600)\n` +
+        `• \`${prefix}github realtime\` — cek tiap 15 detik\n` +
         `• \`${prefix}github now\` — cek sekarang\n` +
         `• \`${prefix}github test\` — kirim contoh ke channel\n` +
         `• \`${prefix}github reset\` — hapus baseline\n` +
@@ -42,7 +43,7 @@ module.exports = {
     rootOwner: true,
     limit: 0,
     description: 'Kirim notifikasi ke channel WhatsApp ketika repo GitHub ada commit baru',
-    usage: '.github [owner/repo [branch]|on|off|interval <menit>|now|test|reset]',
+    usage: '.github [owner/repo [branch]|on|off|interval <detik>|realtime|now|test|reset]',
     async execute(sock, m, { args, text, prefix, reply }) {
         const sub = String(args[0] || '').toLowerCase();
 
@@ -55,8 +56,17 @@ module.exports = {
 
         if (sub === 'interval') {
             try {
-                const s = gh.setIntervalMin(args[1]);
-                return await reply(`⏱️ Interval pengecekan GitHub diatur ke *${s.intervalMin} menit*.`);
+                const s = gh.setIntervalSec(args[1]);
+                return await reply(`⏱️ Interval pengecekan GitHub diatur ke *${s.intervalSec} detik*.`);
+            } catch (err) {
+                return await reply(`❌ ${err.message}`);
+            }
+        }
+
+        if (sub === 'realtime' || sub === 'fast') {
+            try {
+                const s = gh.setIntervalSec(15);
+                return await reply(`⚡ Mode realtime aktif: cek GitHub setiap *${s.intervalSec} detik*.`);
             } catch (err) {
                 return await reply(`❌ ${err.message}`);
             }

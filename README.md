@@ -72,7 +72,7 @@ Kondisi saat ini:
 - **Ping iOS** Light/Dark dan **Runtime** canvas.
 - **Profile canvas** dengan foto profil WhatsApp, statistik, pasangan sesuai gender, level, mood, dan caption teks lengkap.
 - **Cek SN** `.ceksn` dengan tombol copy.
-- **Notifikasi GitHub:** commit baru di repo GitHub dikirim otomatis ke channel WhatsApp.
+- **Notifikasi GitHub:** commit baru di repo GitHub dikirim otomatis ke channel WhatsApp dengan daftar file/folder yang berubah.
 
 ---
 
@@ -200,7 +200,7 @@ TYPOGRAPHY_CACHE_DIR=./database/.typography-cache
 GITHUB_TOKEN=
 GITHUB_REPO=
 GITHUB_BRANCH=main
-GITHUB_INTERVAL_MIN=5
+GITHUB_INTERVAL_SEC=15
 ```
 
 API key Gemini gratis: <https://aistudio.google.com/apikey>
@@ -261,7 +261,7 @@ githubNotify: {
     enabled: false,
     repo: '',
     branch: 'main',
-    intervalMin: 5
+    intervalSec: 15
 }
 ```
 
@@ -493,7 +493,7 @@ Kirim atau reply foto/video dengan caption command di atas. Maksimal media **150
 
 ### Notifikasi GitHub ke Channel WhatsApp
 
-Bot memantau commit terbaru dari repository GitHub lalu mengirim ringkasan perubahan ke channel WhatsApp yang sudah diatur dengan `.setch`.
+Bot memantau commit terbaru dari repository GitHub lalu mengirim ringkasan perubahan ke channel WhatsApp yang sudah diatur dengan `.setch`. Mode realtime memakai pengecekan tiap **15 detik** (near-realtime, tetap mengikuti rate limit GitHub API).
 
 Command owner:
 
@@ -502,7 +502,8 @@ Command owner:
 .github <owner/repo> [branch]        → simpan repo GitHub
 .github on                            → aktifkan pemantauan
 .github off                           → matikan
-.github interval <menit>             → atur interval (1–1440, default 5)
+.github interval <detik>             → atur interval (5–3600, default 15)
+.github realtime                      → set interval 15 detik
 .github now                           → cek commit sekarang / buat baseline
 .github test                          → kirim contoh notifikasi ke channel
 .github reset                         → hapus baseline
@@ -510,7 +511,12 @@ Command owner:
 
 - Pemantauan memakai GitHub API (public repo tanpa token; isi `GITHUB_TOKEN` untuk private repo atau limit lebih aman).
 - Pengecekan pertama membuat baseline dan tidak mengirim notifikasi lama.
-- Jika ada commit baru, bot mengirim: repo, branch, jumlah commit, daftar pesan commit, nama author, dan link compare GitHub.
+- Jika ada commit baru, bot mengirim:
+  - repo, branch, jumlah commit
+  - daftar folder terdampak
+  - daftar file berubah + status (`baru`/`ubah`/`hapus`/`rename`) + jumlah baris ditambah/dihapus
+  - daftar pesan commit dan nama author
+  - link compare GitHub
 - Channel diatur lewat `.setch` (atau `config.channel`).
 - Service: `src/lib/services/githubUpdate.js`
 - Plugin: `src/plugins/owner/github.js`

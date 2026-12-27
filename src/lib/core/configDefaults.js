@@ -45,7 +45,7 @@ const DEFAULTS = {
     upsw: { maxViewers: 1500 },
     wink: { pollMs: 3000, timeoutMs: 600000, retries: 8, allowJadibot: true },
     typography: { maxPhotos: 10, maxPhotoBytes: 20 * 1024 * 1024 },
-    githubNotify: { enabled: false, repo: '', branch: 'main', intervalMin: 5 },
+    githubNotify: { enabled: false, repo: '', branch: 'main', intervalSec: 15 },
     replyStyle: 'forward',
     channel: { jid: '', name: 'IsseiMD', serverMessageId: -1 },
     card: { fileName: 'IsseiMD', mimetype: 'image/png', sizeTB: 777, pageCount: 0, thumbnailUrl: '', externalAd: false },

@@ -2,7 +2,7 @@ const db = require('../data/database');
 const config = require('../../config');
 const { logInfo, logWarn } = require('../core/logger');
 
-const TICK_MS = 60 * 1000;
+const TICK_MS = 5 * 1000;
 let sock = null;
 let timer = null;
 let running = false;
@@ -24,9 +24,10 @@ function conf() {
             enabled: Boolean(defaults.enabled || process.env.GITHUB_NOTIFY === '1'),
             repo: String(process.env.GITHUB_REPO || defaults.repo || ''),
             branch: String(process.env.GITHUB_BRANCH || defaults.branch || 'main'),
-            intervalMin: Math.max(1, Number(process.env.GITHUB_INTERVAL_MIN || defaults.intervalMin) || 5),
+            intervalSec: Math.max(5, Number(process.env.GITHUB_INTERVAL_SEC || defaults.intervalSec) || 15),
             lastCheck: 0,
             lastUpdate: 0,
+            backoffUntil: 0,
             seeded: false,
             empty: false,
             lastSha: '',
@@ -37,9 +38,11 @@ function conf() {
     if (typeof c.enabled !== 'boolean') c.enabled = false;
     if (typeof c.repo !== 'string') c.repo = '';
     if (typeof c.branch !== 'string' || !c.branch) c.branch = 'main';
-    if (!Number.isFinite(c.intervalMin) || c.intervalMin < 1) c.intervalMin = 5;
+    const defaultSec = Math.max(5, Number(process.env.GITHUB_INTERVAL_SEC || config.githubNotify?.intervalSec) || 15);
+    if (!Number.isFinite(c.intervalSec) || c.intervalSec < 5) c.intervalSec = defaultSec;
     if (!Number.isFinite(c.lastCheck)) c.lastCheck = 0;
     if (!Number.isFinite(c.lastUpdate)) c.lastUpdate = 0;
+    if (!Number.isFinite(c.backoffUntil)) c.backoffUntil = 0;
     if (typeof c.seeded !== 'boolean') c.seeded = false;
     if (typeof c.empty !== 'boolean') c.empty = false;
     if (typeof c.lastSha !== 'string') c.lastSha = '';
@@ -122,14 +125,39 @@ function formatUpdate({ repo, branch, compare, head, test = false }) {
         return `${i + 1}. *${message}*\n   👤 ${author}`;
     });
     if (total > shown.length) shown.push(`_...dan ${total - shown.length} commit lainnya_`);
+
+    const files = Array.isArray(compare?.files) ? compare.files.filter((f) => f?.filename) : [];
+    const statusLabel = { added: 'baru', modified: 'ubah', removed: 'hapus', renamed: 'rename', copied: 'copy', changed: 'ubah' };
+    const statusIcon = { added: '➕', modified: '✏️', removed: '➖', renamed: '🔁', copied: '📄', changed: '✏️' };
+    const fileLines = files.slice(0, 12).map((f) => {
+      const st = String(f.status || 'modified');
+      return `${statusIcon[st] || '✏️'} \`${f.filename}\` _(${statusLabel[st] || st})_ +${Number(f.additions) || 0} -${Number(f.deletions) || 0}`;
+    });
+    if (files.length > 12) fileLines.push(`_...dan ${files.length - 12} file lainnya_`);
+    const folderCounts = new Map();
+    for (const f of files) {
+      const parts = String(f.filename).split('/');
+      const folder = parts.length > 2
+        ? `${parts.slice(0, -1).join('/')}/`
+        : parts.length === 2 ? `${parts[0]}/` : '(root)';
+      folderCounts.set(folder, (folderCounts.get(folder) || 0) + 1);
+    }
+    const folderLine = folderCounts.size
+      ? [...folderCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([f, n]) => `${f} (${n})`).join(', ')
+      : '';
+    const fileBlock = files.length
+      ? `\n\n📁 *Folder:* ${folderLine}\n📄 *File berubah (${files.length}):*\n${fileLines.join('\n')}`
+      : '';
+
     const url = compare?.html_url || head?.html_url || `https://github.com/${repo}`;
     return (
         `🚀 *${test ? 'TEST GITHUB UPDATE' : 'GITHUB UPDATE'}*\n` +
         `━━━━━━━━━━━━━━\n` +
         `📦 Repo   : *${repo}*\n` +
         `🌿 Branch : *${branch}*\n` +
-        `🔢 Commit : *${total}* perubahan\n\n` +
-        `${shown.join('\n\n')}\n\n` +
+        `🔢 Commit : *${total}* perubahan` +
+        fileBlock +
+        `\n\n${shown.join('\n\n')}\n\n` +
         `🔗 ${url}`
     );
 }
@@ -213,8 +241,17 @@ async function check({ force = false, test = false } = {}) {
 async function maybeUpdate() {
     const c = conf();
     if (!c.enabled || !sock?.user) return;
-    if (Date.now() - c.lastCheck < c.intervalMin * 60 * 1000) return;
-    await check();
+    if (Date.now() < (c.backoffUntil || 0)) return;
+    if (Date.now() - c.lastCheck < c.intervalSec * 1000) return;
+    try {
+        await check();
+    } catch (err) {
+        const status = Number(err?.status) || 0;
+        const waitMs = (status === 403 || status === 429) ? 10 * 60 * 1000 : 2 * 60 * 1000;
+        c.backoffUntil = Date.now() + waitMs;
+        markDirty();
+        logWarn('GITHUB', `Cek gagal, coba lagi dalam ${Math.round(waitMs / 60000)} menit: ${err.message}`);
+    }
 }
 
 function start() {
@@ -234,7 +271,7 @@ function status() {
         enabled: c.enabled,
         repo: c.repo,
         branch: c.branch,
-        intervalMin: c.intervalMin,
+        intervalSec: c.intervalSec,
         seeded: c.seeded,
         empty: c.empty,
         lastSha: c.lastSha,
@@ -253,11 +290,11 @@ function setEnabled(on) {
     return status();
 }
 
-function setIntervalMin(n) {
+function setIntervalSec(n) {
     const value = Math.floor(Number(n));
-    if (!Number.isFinite(value) || value < 1 || value > 1440) throw new Error('Interval harus 1–1440 menit.');
+    if (!Number.isFinite(value) || value < 5 || value > 3600) throw new Error('Interval harus 5–3600 detik.');
     const c = conf();
-    c.intervalMin = value;
+    c.intervalSec = value;
     markDirty();
     return status();
 }
@@ -297,7 +334,7 @@ async function sendTest() {
 
 module.exports = {
     setSock, start, stop,
-    status, setEnabled, setIntervalMin, setRepo, reset,
+    status, setEnabled, setIntervalSec, setRepo, reset,
     check, maybeUpdate, sendTest,
     parseRepo, formatUpdate, channelJid
 };
