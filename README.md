@@ -100,6 +100,7 @@ Kondisi saat ini:
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
 - Mata uang diseragamkan ke **Rupiah (Rp)** di profil, menu, roleplay, dan game.
+- Panel web diperbarui dengan identitas **IsseiMD**, logo baru, dan lapisan desain `issei.css` (gradient biru–ungu–pink, tombol gradient, kartu hover, tampilan login lebih modern).
 - `npm run check` sekarang memeriksa semua file `.js` dan `.mjs` di `src/` dan `scripts/`.
 - README dirombak mengikuti kondisi terbaru.
 
@@ -113,6 +114,8 @@ Kondisi saat ini:
 - **Wink AI:** memperbaiki bug `minted.gid`, parsing `--params`, timeout jaringan, lokasi cache GID, deteksi MIME, cleanup temp, guard per-user, dan fallback kirim dokumen.
 - **Typography:** memperbaiki pemetaan foto ke seluruh scene kartu, mode multi-foto 1–10 foto, dan race condition album (`albumMessage`) saat beberapa foto dikirim sekaligus.
 - **Album message:** placeholder `albumMessage` tidak lagi diproses sebagai pesan biasa; foto-foto album tetap masuk ke sesi Typography.
+- **Notifikasi GitHub:** interval default diturunkan menjadi 15 detik (mode near-realtime), mendukung `.github realtime` / `.github interval <detik>`, serta menampilkan folder terdampak dan daftar file yang berubah beserta status dan jumlah baris.
+- **Branding web:** logo, favicon, halaman login, landing, dan footer panel diperbarui menjadi IsseiMD.
 - **Ping/Runtime:** dibangun ulang dengan desain iOS Light/Dark.
 - **Roleplay claim:** user lain tidak bisa melamar karakter yang sudah dimiliki; user yang sama juga tidak bisa melamar karakter yang sama dua kali.
 
