@@ -1,0 +1,71 @@
+{
+  "source": "https://rusherai.com (bundle JS publik, di-scrape 2026-12-06)",
+  "endpoint": "https://allaitools-generate.freemodels.workers.dev",
+  "origin": "https://rusherai.com",
+  "defaultModel": "gpt-6-astra",
+  "models": [
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT 6 Astra",
+      "provider": "OpenAI",
+      "tagline": "Free flagship · reasoning-first",
+      "description": "The free reasoning-first flagship. Fast, precise, great at coding, math and writing."
+    },
+    {
+      "id": "claude-opus-5.5",
+      "name": "Claude Opus 5.5",
+      "provider": "Anthropic",
+      "tagline": "Deepest reasoning",
+      "description": "Most capable Claude for complex coding, agents and careful judgment."
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "Claude Sonnet 5.5",
+      "provider": "Anthropic",
+      "tagline": "Balanced brilliance",
+      "description": "Flagship Claude Pro model. Extended thinking, excellent code and analysis."
+    },
+    {
+      "id": "sol",
+      "name": "GPT 5.6 Sol",
+      "provider": "OpenAI",
+      "tagline": "Fast & conversational",
+      "description": "ChatGPT Pro family. Fast, insightful, friendly everyday answers."
+    },
+    {
+      "id": "terra",
+      "name": "GPT 5.6 Terra",
+      "provider": "OpenAI",
+      "tagline": "Reasoning specialist",
+      "description": "Deep reasoning for math, science and hard problems, step by step."
+    },
+    {
+      "id": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "provider": "Anthropic",
+      "tagline": "Storytelling soul",
+      "description": "Creative writing, stories, world-building with literary quality."
+    },
+    {
+      "id": "claude-fable-5.1",
+      "name": "Claude Fable 5.1",
+      "provider": "Anthropic",
+      "tagline": "Creative + agentic",
+      "description": "Improved creative model with agentic coding and superior research."
+    },
+    {
+      "id": "glm-5.2",
+      "name": "GLM 5.2",
+      "provider": "Z.AI",
+      "tagline": "Bilingual knowledge",
+      "description": "Strong bilingual ability, knowledge and structured answers."
+    },
+    {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "provider": "Moonshot AI",
+      "tagline": "Long-context recall",
+      "description": "Huge context window. Superb at documents, summaries and recall."
+    }
+  ]
+}

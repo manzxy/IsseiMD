@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ular Tangga — IsseiMD</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    color:#f4f7ff;
+    background:radial-gradient(120% 80% at 50% 0%,#1b2a52 0%,#0d1430 45%,#080c1d 100%);
+    display:flex;flex-direction:column;
+  }
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+
+  /* ── Header ── */
+  header{
+    flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px 6px;gap:8px;
+  }
+  .title{font-size:17px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:7px}
+  .title .sub{font-size:10px;font-weight:600;opacity:.55;letter-spacing:.6px;text-transform:uppercase}
+  .hbtn{
+    width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:800;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  }
+  .hbtn:active{transform:scale(.92)}
+  .hbtns{display:flex;gap:6px}
+
+  /* ── Board ── */
+  main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 10px 6px}
+  #board{
+    position:relative;width:100%;max-width:520px;aspect-ratio:1/1;max-height:100%;
+    border-radius:16px;overflow:hidden;
+    box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08) inset;
+    background:#0f1a3a;
+  }
+  #grid{
+    position:absolute;inset:0;display:grid;
+    grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
+  }
+  .cell{
+    position:relative;display:flex;align-items:flex-start;justify-content:flex-start;
+    padding:2px 3px;font-size:clamp(6px,1.5vw,10px);font-weight:700;
+    color:rgba(255,255,255,.72);
+  }
+  .cell.even{background:#182a55}
+  .cell.odd{background:#142246}
+  .cell .num{opacity:.75;line-height:1}
+  .cell .mark{position:absolute;right:3px;bottom:2px;font-size:clamp(7px,1.9vw,12px);opacity:.9}
+  .cell.finish{background:linear-gradient(135deg,#ffd76a,#ff8a3d)!important;color:#3a1d00}
+  .cell.start{background:linear-gradient(135deg,#57e389,#1f9d55)!important;color:#03230f}
+  .cell.flash{animation:flash .5s ease}
+  @keyframes flash{0%,100%{filter:none}50%{filter:brightness(1.7)}}
+
+  #pipes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #pipes path{vector-effect:non-scaling-stroke}
+  #pawns{position:absolute;inset:0;pointer-events:none}
+  .pawn{
+    position:absolute;width:7.2%;aspect-ratio:1/1;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(7px,1.7vw,11px);font-weight:900;color:#fff;
+    transform:translate(-50%,-50%);
+    box-shadow:0 3px 8px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.85) inset;
+    transition:left .26s cubic-bezier(.2,.8,.3,1),top .26s cubic-bezier(.2,.8,.3,1);
+    z-index:3;
+  }
+  .pawn.slide{transition-duration:.75s}
+  .pawn.active{box-shadow:0 3px 8px rgba(0,0,0,.5),0 0 0 2px #fff inset,0 0 0 4px rgba(255,255,255,.45);z-index:4}
+
+  /* ── HUD ── */
+  #hud{flex:none;padding:4px 12px 12px;display:flex;flex-direction:column;gap:7px}
+  #players{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .pchip{
+    display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:11px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    font-size:11px;font-weight:700;transition:.2s;
+  }
+  .pchip .dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+  .pchip .pos{opacity:.65;font-variant-numeric:tabular-nums}
+  .pchip.active{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5);transform:translateY(-1px)}
+  .pchip.win{background:linear-gradient(90deg,#ffd76a33,#ff8a3d33);border-color:#ffd76a}
+
+  #controls{display:flex;align-items:center;gap:10px;justify-content:center}
+  #diceBox{
+    width:58px;height:58px;border-radius:15px;flex:none;
+    background:linear-gradient(160deg,#ffffff,#dfe6ff);box-shadow:0 5px 0 #7f8dbd,0 8px 18px rgba(0,0,0,.4);
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    padding:8px;gap:2px;transition:transform .1s;
+  }
+  #diceBox.rolling{animation:shake .35s infinite}
+  @keyframes shake{
+    0%{transform:rotate(-8deg) scale(1.05)}
+    50%{transform:rotate(9deg) scale(.95)}
+    100%{transform:rotate(-8deg) scale(1.05)}
+  }
+  .pip{border-radius:50%;background:transparent}
+  .pip.on{background:#1a2450;box-shadow:0 1px 2px rgba(0,0,0,.35) inset}
+
+  #btnRoll{
+    flex:1;max-width:220px;height:52px;border-radius:14px;font-size:15px;font-weight:900;letter-spacing:.4px;
+    background:linear-gradient(160deg,#ffd76a,#ff8a3d);color:#3a1d00;
+    box-shadow:0 5px 0 #b25c14,0 10px 20px rgba(255,138,61,.25);
+    transition:transform .08s;
+  }
+  #btnRoll:active{transform:translateY(3px);box-shadow:0 2px 0 #b25c14}
+  #btnRoll:disabled{filter:grayscale(.7) brightness(.75);box-shadow:0 5px 0 #444}
+
+  #log{
+    min-height:30px;max-height:34px;overflow:hidden;text-align:center;
+    font-size:11px;font-weight:600;opacity:.9;line-height:1.45;
+  }
+  #log b{color:#ffd76a}
+
+  /* ── Modals ── */
+  .modal{
+    position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    padding:22px;background:rgba(4,7,18,.78);backdrop-filter:blur(4px);
+  }
+  .modal.show{display:flex}
+  .card{
+    width:100%;max-width:400px;max-height:82vh;overflow:auto;border-radius:20px;padding:20px;
+    background:linear-gradient(170deg,#1c2a55,#101737);border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 24px 60px rgba(0,0,0,.6);animation:pop .25s ease;
+  }
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .card h2{font-size:17px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card p,.card li{font-size:12.5px;line-height:1.65;opacity:.9}
+  .card ul{padding-left:18px;margin:8px 0}
+  .card .close{
+    margin-top:14px;width:100%;height:42px;border-radius:12px;font-weight:800;font-size:13px;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  }
+  .card .close:active{transform:scale(.98)}
+  .legend{display:flex;gap:14px;margin:10px 0;font-size:12px;font-weight:700}
+  .legend span{display:flex;align-items:center;gap:5px}
+
+  #winCard{text-align:center}
+  #winCard .trophy{font-size:52px;margin-bottom:6px;animation:bounce 1s infinite}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  #winCard .who{font-size:20px;font-weight:900;margin-bottom:4px}
+  #winCard .again{
+    margin-top:16px;width:100%;height:46px;border-radius:13px;font-weight:900;font-size:14px;
+    background:linear-gradient(160deg,#ffd76a,#ff8a3d);color:#3a1d00;
+  }
+  .confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:25;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+
+  @media (max-height:560px){
+    header{padding:6px 12px 2px}
+    .title{font-size:14px}
+    #hud{padding:2px 10px 8px;gap:5px}
+    #diceBox{width:46px;height:46px;padding:6px}
+    #btnRoll{height:44px;font-size:13px}
+    #log{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🐍 Ular Tangga <span class="sub">IsseiMD</span></div>
+  <div class="hbtns">
+    <button class="hbtn" id="btnMinus" title="Kurangi pemain">−</button>
+    <button class="hbtn" id="btnPlus" title="Tambah pemain">＋</button>
+    <button class="hbtn" id="btnReset" title="Ulangi">↻</button>
+    <button class="hbtn" id="btnRules" title="Cara main">?</button>
+  </div>
+</header>
+
+<main>
+  <div id="board">
+    <div id="grid"></div>
+    <svg id="pipes" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+    <div id="pawns"></div>
+  </div>
+</main>
+
+<section id="hud">
+  <div id="players"></div>
+  <div id="controls">
+    <div id="diceBox" aria-label="Dadu"></div>
+    <button id="btnRoll">LEMPAR DADU</button>
+  </div>
+  <div id="log">Tekan <b>LEMPAR DADU</b> untuk mulai. Pemain pertama jalan duluan.</div>
+</section>
+
+<div class="modal" id="rulesModal">
+  <div class="card">
+    <h2>📖 Cara Main</h2>
+    <p>Pemain bergiliran melempar dadu dan berjalan dari kotak 1 ke kotak 100.</p>
+    <ul>
+      <li>🪜 <b>Tangga</b> menaikkan posisi (mis. 1 → 38).</li>
+      <li>🐍 <b>Ular</b> menurunkan posisi (mis. 98 → 78).</li>
+      <li>🎯 Harus mendarat <b>pas</b> di 100. Kalau angka dadu melewati 100, pemain tetap di tempat.</li>
+      <li>🏆 Pemain pertama yang mencapai 100 menang.</li>
+    </ul>
+    <div class="legend"><span>🪜 Tangga</span><span>🐍 Ular</span><span>🎲 Dadu 1–6</span></div>
+    <p>Tombol <b>＋ / −</b> mengatur jumlah pemain (2–4). Tombol <b>↻</b> mengulang permainan.</p>
+    <button class="close" id="btnCloseRules">Siap, ayo main!</button>
+  </div>
+</div>
+
+<div class="modal" id="winModal">
+  <div class="card" id="winCard">
+    <div class="trophy">🏆</div>
+    <div class="who" id="winWho">Pemain 1 menang!</div>
+    <p id="winStat"></p>
+    <button class="again" id="btnAgain">Main Lagi 🔁</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ─────────── Konfigurasi ─────────── */
+  const SNAKES = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 78 };
+  const LADDERS = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
+  const COLORS = [
+    { name: 'Merah', hex: '#ff5d73', glow: '#ff5d7388' },
+    { name: 'Biru', hex: '#4d8dff', glow: '#4d8dff88' },
+    { name: 'Hijau', hex: '#4ade80', glow: '#4ade8088' },
+    { name: 'Kuning', hex: '#ffd76a', glow: '#ffd76a88' }
+  ];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* ─────────── State ─────────── */
+  const state = {
+    players: [],
+    turn: 0,
+    rolling: false,
+    finished: false,
+    rolls: 0
+  };
+
+  const el = {
+    grid: document.getElementById('grid'),
+    pipes: document.getElementById('pipes'),
+    pawns: document.getElementById('pawns'),
+    players: document.getElementById('players'),
+    dice: document.getElementById('diceBox'),
+    roll: document.getElementById('btnRoll'),
+    log: document.getElementById('log'),
+    rules: document.getElementById('rulesModal'),
+    win: document.getElementById('winModal'),
+    winWho: document.getElementById('winWho'),
+    winStat: document.getElementById('winStat')
+  };
+
+  /* ─────────── Posisi kotak (ular tangga boustrophedon) ─────────── */
+  function cellXY(n) {
+    const idx = n - 1;
+    const rowFromBottom = Math.floor(idx / 10);
+    let col = idx % 10;
+    if (rowFromBottom % 2 === 1) col = 9 - col;
+    const displayRow = 9 - rowFromBottom;
+    return { x: (col + 0.5) * 10, y: (displayRow + 0.5) * 10 };
+  }
+
+  /* ─────────── Papan ─────────── */
+  function buatPapan() {
+    el.grid.innerHTML = '';
+    for (let dr = 0; dr < 10; dr++) {
+      for (let col = 0; col < 10; col++) {
+        const rowFromBottom = 9 - dr;
+        const n = rowFromBottom % 2 === 0
+          ? rowFromBottom * 10 + col + 1
+          : rowFromBottom * 10 + (9 - col) + 1;
+        const c = document.createElement('div');
+        c.className = 'cell ' + ((rowFromBottom + col) % 2 ? 'odd' : 'even');
+        c.dataset.n = String(n);
+        if (n === 1) c.classList.add('start');
+        if (n === 100) c.classList.add('finish');
+        const mark = SNAKES[n] ? '🐍' : (LADDERS[n] ? '🪜' : (n === 100 ? '🏆' : ''));
+        c.innerHTML = `<span class="num">${n}</span>${mark ? `<span class="mark">${mark}</span>` : ''}`;
+        el.grid.appendChild(c);
+      }
+    }
+    buatGambar();
+  }
+
+  function buatGambar() {
+    el.pipes.innerHTML = '';
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, attrs) => {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+      return node;
+    };
+
+    // Tangga: dua rel + anak tangga
+    for (const [from, to] of Object.entries(LADDERS)) {
+      const a = cellXY(Number(from));
+      const b = cellXY(Number(to));
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ox = (-dy / len) * 1.35, oy = (dx / len) * 1.35;
+      const g = mk('g', {});
+      for (const s of [1, -1]) {
+        g.appendChild(mk('line', {
+          x1: a.x + ox * s, y1: a.y + oy * s, x2: b.x + ox * s, y2: b.y + oy * s,
+          stroke: '#ffb54d', 'stroke-width': 1.7, 'stroke-linecap': 'round', opacity: .95
+        }));
+      }
+      const rungCount = Math.max(2, Math.round(len / 3.2));
+      for (let i = 1; i < rungCount; i++) {
+        const t = i / rungCount;
+        const cx = a.x + dx * t, cy = a.y + dy * t;
+        g.appendChild(mk('line', {
+          x1: cx + ox, y1: cy + oy, x2: cx - ox, y2: cy - oy,
+          stroke: '#ffd76a', 'stroke-width': 1.1, 'stroke-linecap': 'round', opacity: .9
+        }));
+      }
+      el.pipes.appendChild(g);
+    }
+
+    // Ular: path bergelombang + kepala
+    let id = 0;
+    for (const [from, to] of Object.entries(SNAKES)) {
+      const a = cellXY(Number(from));
+      const b = cellXY(Number(to));
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const px = -dy / len, py = dx / len;
+      const w = Math.min(6, len * 0.22);
+      const c1 = { x: a.x + dx * 0.3 + px * w, y: a.y + dy * 0.3 + py * w };
+      const c2 = { x: a.x + dx * 0.7 - px * w, y: a.y + dy * 0.7 - py * w };
+      const grad = `snakeGrad${id++}`;
+      const defs = mk('defs', {});
+      const lg = mk('linearGradient', { id: grad, x1: 0, y1: 0, x2: 1, y2: 1 });
+      lg.appendChild(mk('stop', { offset: '0', 'stop-color': '#7dff9b' }));
+      lg.appendChild(mk('stop', { offset: '1', 'stop-color': '#1f9d55' }));
+      defs.appendChild(lg);
+      el.pipes.appendChild(defs);
+      el.pipes.appendChild(mk('path', {
+        d: `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`,
+        fill: 'none', stroke: `url(#${grad})`, 'stroke-width': 2.1, 'stroke-linecap': 'round', opacity: .95
+      }));
+      // Kepala ular
+      const head = mk('g', {});
+      head.appendChild(mk('circle', { cx: a.x, cy: a.y, r: 1.7, fill: '#2fbf71', stroke: '#0d3b22', 'stroke-width': .5 }));
+      for (const s of [1, -1]) {
+        head.appendChild(mk('circle', { cx: a.x + px * s * .6, cy: a.y + py * s * .6, r: .45, fill: '#06130b' }));
+      }
+      el.pipes.appendChild(head);
+    }
+  }
+
+  /* ─────────── Pemain ─────────── */
+  function buatPemain(n) {
+    state.players = [];
+    for (let i = 0; i < n; i++) {
+      state.players.push({ id: i, name: `P${i + 1}`, color: COLORS[i], pos: 0 });
+    }
+    state.turn = 0;
+    state.finished = false;
+    state.rolling = false;
+    state.rolls = 0;
+    el.pawns.innerHTML = '';
+    for (const p of state.players) {
+      const d = document.createElement('div');
+      d.className = 'pawn';
+      d.id = 'pawn' + p.id;
+      d.style.background = `linear-gradient(160deg,${p.color.hex},${p.color.hex}bb)`;
+      d.textContent = String(p.id + 1);
+      el.pawns.appendChild(d);
+    }
+    renderPemain();
+    renderPion(true);
+    setLog('Permainan baru! <b>' + n + ' pemain</b>. <b>' + state.players[0].name + '</b> jalan duluan.');
+    el.log.dataset.turn = '0';
+    renderDadu(1);
+  }
+
+  function renderPemain() {
+    el.players.innerHTML = '';
+    for (const p of state.players) {
+      const c = document.createElement('div');
+      c.className = 'pchip' + (p.id === state.turn && !state.finished ? ' active' : '') + (p.pos === 100 ? ' win' : '');
+      c.innerHTML = `<span class="dot" style="background:${p.color.hex}"></span>${p.name}<span class="pos">${p.pos === 0 ? '▶' : p.pos}</span>`;
+      el.players.appendChild(c);
+    }
+  }
+
+  function renderPion(instant) {
+    // Kelompokkan pemain per kotak agar tidak tumpang tindih
+    const groups = {};
+    for (const p of state.players) (groups[p.pos] = groups[p.pos] || []).push(p);
+    for (const p of state.players) {
+      const node = document.getElementById('pawn' + p.id);
+      if (!node) continue;
+      const pos = p.pos === 0 ? 1 : p.pos;
+      const { x, y } = cellXY(pos);
+      const grp = groups[p.pos] || [p];
+      const k = grp.length;
+      const i = grp.indexOf(p);
+      const dx = k > 1 ? (i - (k - 1) / 2) * 2.5 : 0;
+      const dy = k > 1 ? (i % 2 ? 1.4 : -1.4) : 0;
+      if (instant) node.style.transition = 'none';
+      node.style.left = (x + dx) + '%';
+      node.style.top = (y + dy) + '%';
+      node.classList.toggle('active', p.id === state.turn && !state.finished);
+      if (instant) requestAnimationFrame(() => { node.style.transition = ''; });
+    }
+  }
+
+  /* ─────────── Suara (WebAudio, tanpa aset) ─────────── */
+  let audio = null;
+  function tone(freq, dur, type = 'sine', vol = .08, delay = 0) {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audio.currentTime + delay;
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+      o.connect(g).connect(audio.destination);
+      o.start(t0);
+      o.stop(t0 + dur);
+    } catch (e) { /* audio opsional */ }
+  }
+  const sfx = {
+    step: () => tone(440 + Math.random() * 60, .06, 'triangle', .05),
+    dice: () => { for (let i = 0; i < 4; i++) tone(500 + Math.random() * 300, .05, 'square', .04, i * .07); },
+    ladder: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .16, 'sine', .07, i * .09)),
+    snake: () => [700, 560, 440, 330].forEach((f, i) => tone(f, .18, 'sawtooth', .05, i * .1)),
+    win: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, .22, 'triangle', .09, i * .12)),
+    blocked: () => tone(180, .18, 'square', .06)
+  };
+
+  /* ─────────── Dadu ─────────── */
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function renderDadu(n) {
+    el.dice.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const d = document.createElement('span');
+      d.className = 'pip' + (PIPS[n].includes(i) ? ' on' : '');
+      el.dice.appendChild(d);
+    }
+    el.dice.setAttribute('aria-label', 'Dadu ' + n);
+  }
+
+  /* ─────────── Log ─────────── */
+  function setLog(html) { el.log.innerHTML = html; }
+
+  /* ─────────── Giliran & gerak ─────────── */
+  async function lempar() {
+    if (state.rolling || state.finished) return;
+    state.rolling = true;
+    el.roll.disabled = true;
+    el.dice.classList.add('rolling');
+    sfx.dice();
+    for (let i = 0; i < 8; i++) { renderDadu(1 + Math.floor(Math.random() * 6)); await sleep(75); }
+    const hasil = 1 + Math.floor(Math.random() * 6);
+    renderDadu(hasil);
+    el.dice.classList.remove('rolling');
+    state.rolls++;
+
+    const p = state.players[state.turn];
+    const dari = p.pos === 0 ? 0 : p.pos;
+
+    if (dari + hasil > 100) {
+      sfx.blocked();
+      setLog(`🎲 <b>${p.name}</b> dapat <b>${hasil}</b> — butuh angka pas ke 100. Tetap di <b>${dari || 1}</b>.`);
+      await sleep(700);
+      return selesaiGiliran();
+    }
+
+    setLog(`🎲 <b>${p.name}</b> dapat <b>${hasil}</b> dan berjalan...`);
+    // Langkah satu per satu
+    for (let i = 0; i < hasil; i++) {
+      p.pos = (p.pos === 0 ? 0 : p.pos) + 1;
+      if (p.pos === 0) p.pos = 1;
+      renderPion();
+      renderPemain();
+      sfx.step();
+      await sleep(240);
+    }
+    await sleep(180);
+
+    // Ular / tangga
+    if (LADDERS[p.pos]) {
+      const ke = LADDERS[p.pos];
+      setLog(`🪜 <b>${p.name}</b> naik tangga <b>${p.pos} → ${ke}</b>!`);
+      sfx.ladder();
+      await geser(p, ke);
+    } else if (SNAKES[p.pos]) {
+      const ke = SNAKES[p.pos];
+      setLog(`🐍 <b>${p.name}</b> dimakan ular <b>${p.pos} → ${ke}</b>!`);
+      sfx.snake();
+      await geser(p, ke);
+    }
+
+    if (p.pos === 100) return menang(p);
+    return selesaiGiliran();
+  }
+
+  async function geser(p, ke) {
+    const node = document.getElementById('pawn' + p.id);
+    if (node) node.classList.add('slide');
+    p.pos = ke;
+    renderPion();
+    renderPemain();
+    await sleep(820);
+    if (node) node.classList.remove('slide');
+  }
+
+  function selesaiGiliran() {
+    state.turn = (state.turn + 1) % state.players.length;
+    state.rolling = false;
+    el.roll.disabled = false;
+    renderPemain();
+    renderPion();
+    const next = state.players[state.turn];
+    el.log.dataset.turn = String(state.turn);
+    setTimeout(() => {
+      if (!state.finished) setLog(`Sekarang giliran <b>${next.name}</b>. Tekan <b>LEMPAR DADU</b>.`);
+    }, 900);
+  }
+
+  function menang(p) {
+    state.finished = true;
+    state.rolling = false;
+    el.roll.disabled = true;
+    renderPemain();
+    sfx.win();
+    el.winWho.textContent = `${p.name} menang! 🎉`;
+    el.winWho.style.color = p.color.hex;
+    el.winStat.textContent = `Total lemparan: ${state.rolls} · ${state.players.length} pemain`;
+    el.win.classList.add('show');
+    hujanKonfeti(p.color.hex);
+  }
+
+  function hujanKonfeti(hex) {
+    const warna = [hex, '#ffd76a', '#4ade80', '#4d8dff', '#ff5d73', '#ffffff'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = warna[i % warna.length];
+      c.style.animationDuration = (1.6 + Math.random() * 1.8) + 's';
+      c.style.animationDelay = (Math.random() * .6) + 's';
+      c.style.borderRadius = Math.random() > .5 ? '50%' : '2px';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4200);
+    }
+  }
+
+  /* ─────────── Kontrol ─────────── */
+  el.roll.addEventListener('click', lempar);
+  document.getElementById('btnPlus').addEventListener('click', () => {
+    if (state.players.length >= 4) return setLog('Maksimal <b>4 pemain</b>.');
+    buatPemain(state.players.length + 1);
+  });
+  document.getElementById('btnMinus').addEventListener('click', () => {
+    if (state.players.length <= 2) return setLog('Minimal <b>2 pemain</b>.');
+    buatPemain(state.players.length - 1);
+  });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    el.win.classList.remove('show');
+    buatPemain(state.players.length);
+  });
+  document.getElementById('btnRules').addEventListener('click', () => el.rules.classList.add('show'));
+  document.getElementById('btnCloseRules').addEventListener('click', () => el.rules.classList.remove('show'));
+  document.getElementById('btnAgain').addEventListener('click', () => {
+    el.win.classList.remove('show');
+    buatPemain(state.players.length);
+  });
+  el.rules.addEventListener('click', (e) => { if (e.target === el.rules) el.rules.classList.remove('show'); });
+
+  /* ─────────── Mulai ─────────── */
+  buatPapan();
+  buatPemain(2);
+})();
+</script>
+</body>
+</html>

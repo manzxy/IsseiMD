@@ -1,0 +1,34 @@
+# Kredensial & lisensi
+.env
+.env.*
+!.env.example
+.license-private.pem
+.license-key
+.license-lock
+.license-revoked.json
+
+# Runtime & data pribadi
+session_zapo/
+sessions_jadibot/
+session/
+database/
+backups/
+.cleanup-trash/
+verification-log.txt
+*.log
+*.sqlite
+*.sqlite-*
+*.bak
+*.bak.*
+*.tmp
+*.pid
+*.zip
+
+# Dependensi & cache
+node_modules/
+.cache/
+tmp/
+
+# OS / editor
+.DS_Store
+Thumbs.db

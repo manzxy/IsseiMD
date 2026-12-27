@@ -1,0 +1,357 @@
+/**
+ * Welcome & Bye — sambutan member baru / perpisahan dengan gambar canvas.
+ * Seluruh kode fitur ini (gambar, penangan event, perintah) ada di file ini.
+ *
+ * Gambar: @napi-rs/canvas (atau "canvas"/node-canvas), bergaya AURORA GLASS —
+ * gradient lembut, panel kaca, avatar melingkar, tanpa border tebal/hard shadow.
+ * Event : 'group-participants.update' didaftarkan lewat `events`.
+ */
+const config = require('../../config');
+const db = require('../../lib/data/database');
+const { button } = require('../../lib/wa/rich');
+const { participantJid, resolveJid, isLid } = require('../../lib/core/jid');
+const { numberOf, formatDateTime, truncate } = require('../../lib/core/utils');
+const { logInfo, logWarn, logError, logDebug } = require('../../lib/core/logger');
+
+const DEFAULT_WELCOME = 'Halo @user 👋\nSelamat datang di *@group*!\nKamu member ke-@count.\n\n@desc';
+const DEFAULT_BYE = 'Selamat tinggal @user 👋\nSemoga kita bertemu lagi di *@group*.';
+const MAX_TEXT = 1000;
+
+/* ═══════════════════════════ CANVAS ═══════════════════════════ */
+// Style bersama satu sumber palet & helper.
+const A = require('../../lib/core/aurora');
+const { FONT, loadCanvas, registerFonts, clean, fit, rounded, glass, glow } = A;
+const THEMES = { welcome: A.THEMES.cool, bye: A.THEMES.warm };
+
+/**
+ * Gambar WELCOME / GOODBYE — AURORA GLASS.
+ * Gradient lembut, panel kaca transparan, avatar melingkar, tipografi ringan.
+ */
+async function render(o) {
+    const L = loadCanvas();
+    if (!L) throw new Error('Modul canvas belum terpasang');
+    registerFonts();
+
+    const W = 1000, H = 460;
+    const isW = o.type !== 'bye';
+    const T = isW ? THEMES.welcome : THEMES.bye;
+    const canvas = L.createCanvas(W, H);
+    const ctx = canvas.getContext('2d');
+
+    /* 1. Latar gradient + aura cahaya */
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, T.bg1);
+    bg.addColorStop(1, T.bg2);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    glow(ctx, 880, 60, 320, T.glow1);
+    glow(ctx, 120, 430, 340, T.glow2);
+    glow(ctx, 560, 230, 260, isW ? 'rgba(14,165,233,0.16)' : 'rgba(251,113,133,0.14)');
+
+    /* 2. Panel kaca utama */
+    glass(ctx, 46, 44, 908, 372, 30);
+
+    /* 3. Avatar melingkar dengan cincin gradient */
+    const ax = 190, ay = 230, ar = 104;
+    ctx.save();
+    ctx.shadowColor = isW ? 'rgba(103,232,249,0.45)' : 'rgba(252,211,77,0.42)';
+    ctx.shadowBlur = 34;
+    const ring = ctx.createLinearGradient(ax - ar, ay - ar, ax + ar, ay + ar);
+    ring.addColorStop(0, T.ring1);
+    ring.addColorStop(1, T.ring2);
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(ax, ay, ar + 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+    ctx.clip();
+    let drawn = false;
+    if (o.avatar) {
+        try {
+            const img = await L.loadImage(o.avatar);
+            const sc = Math.max((ar * 2) / img.width, (ar * 2) / img.height);
+            const dw = img.width * sc, dh = img.height * sc;
+            ctx.drawImage(img, ax - dw / 2, ay - dh / 2, dw, dh);
+            drawn = true;
+        } catch { /* pakai inisial */ }
+    }
+    if (!drawn) {
+        const gg = ctx.createLinearGradient(ax - ar, ay - ar, ax + ar, ay + ar);
+        gg.addColorStop(0, T.accent1);
+        gg.addColorStop(1, T.accent2);
+        ctx.fillStyle = gg;
+        ctx.fillRect(ax - ar, ay - ar, ar * 2, ar * 2);
+        ctx.fillStyle = 'rgba(15,23,42,0.72)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `700 118px ${FONT}`;
+        ctx.fillText((clean(o.username)[0] || '#').toUpperCase(), ax, ay + 6);
+    }
+    ctx.restore();
+
+    /* Titik kehadiran kecil di avatar */
+    ctx.beginPath();
+    ctx.arc(ax + ar - 30, ay + ar - 30, 12, 0, Math.PI * 2);
+    ctx.fillStyle = isW ? '#4ADE80' : '#FBBF24';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = T.bg2;
+    ctx.stroke();
+
+    /* 4. Tipografi */
+    const tx = 340;
+    const maxW = W - tx - 78;
+
+    // Pill status
+    ctx.font = `700 15px ${FONT}`;
+    const pillW = ctx.measureText(T.status).width + 46;
+    ctx.fillStyle = T.pill;
+    rounded(ctx, tx, 108, pillW, 38, 19);
+    ctx.fill();
+    ctx.strokeStyle = T.line;
+    ctx.lineWidth = 1;
+    rounded(ctx, tx, 108, pillW, 38, 19);
+    ctx.stroke();
+    ctx.fillStyle = T.accent1;
+    ctx.beginPath();
+    ctx.arc(tx + 20, 127, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = T.text;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(T.status, tx + 34, 128);
+
+    // Nama
+    const name = clean(o.username) || `+${o.number}`;
+    const nf = fit(ctx, name, maxW, 62, '700', 30);
+    ctx.font = `700 ${nf.size}px ${FONT}`;
+    ctx.fillStyle = T.text;
+    ctx.textBaseline = 'top';
+    ctx.fillText(nf.text, tx, 166);
+
+    // Garis pemisah halus
+    ctx.strokeStyle = T.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(tx, 252);
+    ctx.lineTo(W - 78, 252);
+    ctx.stroke();
+
+    // Label grup
+    ctx.font = `600 14px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(isW ? 'BERGABUNG DI' : 'MENINGGALKAN', tx, 290);
+
+    // Nama grup + garis aksen
+    const grp = clean(o.groupName) || 'Group';
+    const gf = fit(ctx, grp, maxW, 32, '600', 18);
+    ctx.font = `600 ${gf.size}px ${FONT}`;
+    ctx.fillStyle = T.text;
+    ctx.fillText(gf.text, tx, 334);
+    const uw = Math.max(80, Math.min(ctx.measureText(gf.text).width, 280));
+    const ug = ctx.createLinearGradient(tx, 0, tx + uw, 0);
+    ug.addColorStop(0, T.accent1);
+    ug.addColorStop(1, T.accent2);
+    ctx.fillStyle = ug;
+    rounded(ctx, tx, 346, uw, 3, 2);
+    ctx.fill();
+
+    // Chip jumlah member
+    const countTxt = isW ? `MEMBER KE-${o.memberCount}` : `SISA ${o.memberCount} MEMBER`;
+    ctx.font = `600 15px ${FONT}`;
+    const cw = ctx.measureText(countTxt).width + 38;
+    ctx.fillStyle = T.chip;
+    rounded(ctx, tx, 374, cw, 34, 17);
+    ctx.fill();
+    ctx.strokeStyle = T.line;
+    ctx.lineWidth = 1;
+    rounded(ctx, tx, 374, cw, 34, 17);
+    ctx.stroke();
+    ctx.fillStyle = T.accent2;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(countTxt, tx + 19, 392);
+
+    // Brand & waktu
+    const brand = `${o.brand || config.botName}  •  ${o.time || ''}`.toUpperCase();
+    ctx.font = `500 13px ${FONT}`;
+    ctx.fillStyle = T.muted;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(brand, W - 78, 392);
+
+    // Garis tepi halus
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+
+    return canvas.toBuffer('image/png');
+}
+
+/* ═══════════════════════════ SAMBUTAN ═══════════════════════════ */
+const sentRecently = new Map();
+let warnedNoCanvas = false;
+
+function fill(template, v) {
+    return String(template || '').replace(/@user/gi, v.user).replace(/@group/gi, v.group).replace(/@desc/gi, v.desc)
+        .replace(/@count/gi, String(v.count)).replace(/@time/gi, v.time).replace(/@date/gi, v.date).trim();
+}
+
+async function fetchAvatar(sock, jid) {
+    try {
+        const url = await sock.profilePictureUrl(jid, 'image');
+        if (!url) return null;
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
+        try { const res = await fetch(url, { signal: ctrl.signal }); return res.ok ? Buffer.from(await res.arrayBuffer()) : null; }
+        finally { clearTimeout(t); }
+    } catch { return null; }
+}
+
+async function toParticipant(sock, p, gid) {
+    let jid = participantJid(p);
+    if (isLid(jid)) jid = await resolveJid(sock, jid, { groupJid: gid });
+    return { jid, number: numberOf(jid), lid: typeof p === 'object' ? (p.lid || '') : '' };
+}
+
+async function sendOne(sock, gid, p, action, meta, group, { quoted = null } = {}) {
+    const isWelcome = action === 'add';
+    const s = group.settings;
+    const count = meta.participants?.length || meta.size || 0;
+    const now = new Date();
+    const caption = fill(isWelcome ? (s.welcomeText || DEFAULT_WELCOME) : (s.byeText || DEFAULT_BYE), {
+        user: `@${p.number}`, group: meta.subject || group.name || 'grup',
+        desc: truncate(meta.desc || group.description || '', 400) || '-', count,
+        time: now.toLocaleTimeString('id-ID', { timeZone: config.timezone, hour12: false, hour: '2-digit', minute: '2-digit' }).replace('.', ':'),
+        date: now.toLocaleDateString('id-ID', { timeZone: config.timezone, dateStyle: 'long' })
+    });
+
+    let image = null;
+    if (loadCanvas()) {
+        try {
+            image = await render({
+                type: isWelcome ? 'welcome' : 'bye', username: db.data.users[p.number]?.name || '', number: p.number,
+                groupName: meta.subject || group.name, memberCount: count, avatar: await fetchAvatar(sock, p.jid), time: formatDateTime(now)
+            });
+        } catch (err) { logError('WELCOME', `Render canvas gagal: ${err.message}`); }
+    } else if (!warnedNoCanvas) {
+        warnedNoCanvas = true;
+        logWarn('WELCOME', 'Modul canvas belum terpasang → sambutan dikirim teks saja. Pasang: npm i @napi-rs/canvas');
+    }
+
+    const opts = quoted ? { quoted } : undefined;
+    if (image) await sock.sendMessage(gid, { image, caption, mentions: [p.jid] }, opts);
+    else await sock.sendMessage(gid, { text: caption, mentions: [p.jid] }, opts);
+}
+
+async function onParticipantsUpdate(sock, ev) {
+    const { id: gid, action } = ev || {};
+    if ((action !== 'add' && action !== 'remove') || !gid || !config.welcome?.enabled) return;
+    const group = db.getGroup(gid);
+    if (!group) return;
+    const s = group.settings;
+    if (action === 'add' ? !s.welcome : !s.bye) return;
+    if (group.banned.active || s.mute) return;
+
+    let meta = {};
+    try { meta = (await sock.groupMetadata(gid)) || {}; } catch (err) { logDebug('WELCOME', `groupMetadata: ${err.message}`); }
+    if (meta.subject) db.getGroup(gid, { name: meta.subject, description: meta.desc, size: meta.participants?.length });
+
+    const botNumber = numberOf(sock.user?.id), botLid = numberOf(sock.user?.lid);
+    const list = [];
+    for (const raw of ev.participants || []) {
+        const p = await toParticipant(sock, raw, gid);
+        if (!p.number || p.number === botNumber || (botLid && (p.number === botLid || numberOf(p.lid) === botLid))) continue;
+        list.push(p);
+    }
+    const now = Date.now();
+    for (const [k, t] of sentRecently) if (now - t > 60000) sentRecently.delete(k);
+    const fresh = list.filter((p) => { const k = `${gid}:${p.number}:${action}`; if (sentRecently.has(k)) return false; sentRecently.set(k, now); return true; });
+    if (!fresh.length) return;
+
+    const max = Math.max(1, config.welcome.maxIndividual || 5);
+    for (const p of fresh.slice(0, max)) {
+        try { await sendOne(sock, gid, p, action, meta, group); }
+        catch (err) { logError('WELCOME', `Gagal kirim ${action} untuk +${p.number}: ${err.message}`); }
+    }
+    const rest = fresh.slice(max);
+    if (rest.length) {
+        const text = `${action === 'add' ? '👋 Selamat datang' : '👋 Sampai jumpa'} ${rest.map((p) => '@' + p.number).join(' ')}${action === 'add' ? `\nSelamat bergabung di *${meta.subject || 'grup'}*!` : ''}`;
+        try { await sock.sendMessage(gid, { text, mentions: rest.map((p) => p.jid) }); } catch { /* abaikan */ }
+    }
+    logInfo('WELCOME', `${action === 'add' ? 'Welcome' : 'Bye'} → ${meta.subject || gid}: ${fresh.length} orang`);
+}
+
+/* ═══════════════════════════ PERINTAH ═══════════════════════════ */
+module.exports = {
+    name: 'Welcome & Bye',
+    command: ['welcome', 'bye', 'setwelcome', 'setbye', 'testwelcome', 'testbye'],
+    category: 'group',
+    description: 'Atur sambutan member baru & perpisahan dengan gambar Aurora Glass',
+    usage: '.welcome [on|off]',
+    group: true,
+    admin: true,
+    limit: 0,
+    events: { 'group-participants.update': onParticipantsUpdate },
+
+    async execute(sock, m, ctx) {
+        const { from, command, args, text, group, db: dbx, prefix, reply, groupMetadata, sender, senderNumber, pushname } = ctx;
+        const s = group.settings;
+        const isBye = command === 'bye' || command === 'setbye' || command === 'testbye';
+        const key = isBye ? 'bye' : 'welcome';
+        const label = isBye ? 'Bye' : 'Welcome';
+
+        if ((command === 'welcome' || command === 'bye') && /^(on|off)$/i.test(args[0] || '')) {
+            s[key] = args[0].toLowerCase() === 'on';
+            dbx.markDirty();
+            return await reply(`${s[key] ? '🟢' : '🔴'} *${label}* ${s[key] ? 'diaktifkan' : 'dimatikan'} di grup ini.` +
+                (s[key] && !loadCanvas() ? '\n\n⚠️ Modul canvas belum terpasang di server, jadi sambutan dikirim sebagai teks. Pasang: `npm i @napi-rs/canvas`' : ''));
+        }
+
+        if (command === 'setwelcome' || command === 'setbye') {
+            if (!text) return await reply(`*✏️ UBAH TEKS ${label.toUpperCase()}*\nFormat: *${prefix}${command} <teks>*\n\nVariabel:\n• *@user* — mention member\n• *@group* — nama grup\n• *@count* — jumlah member\n• *@desc* — deskripsi grup\n• *@time* / *@date* — jam / tanggal\n\nContoh:\n${prefix}${command} Halo @user! Selamat datang di *@group* 🎉\n\nKembalikan bawaan: *${prefix}${command} reset*`);
+            if (text.toLowerCase() === 'reset') s[isBye ? 'byeText' : 'welcomeText'] = isBye ? DEFAULT_BYE : DEFAULT_WELCOME;
+            else {
+                if (text.length > MAX_TEXT) return await reply(`❌ Teks terlalu panjang (maks ${MAX_TEXT} karakter).`);
+                s[isBye ? 'byeText' : 'welcomeText'] = text;
+            }
+            dbx.markDirty();
+            return await reply(`✅ Teks *${label}* diperbarui.\nCoba: *${prefix}test${key}*`);
+        }
+
+        if (command === 'testwelcome' || command === 'testbye') {
+            try {
+                const meta = groupMetadata || (await sock.groupMetadata(from));
+                dbx.getUser(senderNumber, { name: pushname });
+                await sendOne(sock, from, { jid: sender, number: senderNumber }, isBye ? 'remove' : 'add', meta, group, { quoted: m });
+            } catch (err) { await reply(`❌ Gagal membuat contoh: ${err.message}`); }
+            return;
+        }
+
+        const state = (v) => (v ? '🟢 ON' : '🔴 OFF');
+        const rows = [
+            { header: 'WELCOME', title: '🟢 Welcome ON', description: 'Sambut member baru', id: `${prefix}welcome on` },
+            { header: 'WELCOME', title: '🔴 Welcome OFF', description: 'Matikan sambutan', id: `${prefix}welcome off` },
+            { header: 'BYE', title: '🟢 Bye ON', description: 'Pamit saat member keluar', id: `${prefix}bye on` },
+            { header: 'BYE', title: '🔴 Bye OFF', description: 'Matikan perpisahan', id: `${prefix}bye off` },
+            { header: 'TES', title: '🖼️ Tes Welcome', description: 'Lihat contoh gambar', id: `${prefix}testwelcome` },
+            { header: 'TES', title: '🖼️ Tes Bye', description: 'Lihat contoh gambar', id: `${prefix}testbye` },
+            { header: 'TEKS', title: '✏️ Ubah Teks Welcome', description: 'Cara mengubah teks', id: `${prefix}setwelcome` },
+            { header: 'TEKS', title: '✏️ Ubah Teks Bye', description: 'Cara mengubah teks', id: `${prefix}setbye` }
+        ];
+        await sock.sendUniversalButton(from, {
+            title: '🖼️ WELCOME & BYE (AURORA GLASS)',
+            body: `*Grup:* ${ctx.groupName}\n\n*Welcome:* ${state(s.welcome)}\n_${truncate(s.welcomeText, 90)}_\n\n*Bye:* ${state(s.bye)}\n_${truncate(s.byeText, 90)}_\n\nGambar dibuat otomatis dengan gaya aurora glass yang elegan.${loadCanvas() ? '' : '\n⚠️ Modul canvas belum terpasang → teks saja.'}`,
+            footer: config.footerText
+        }, [button.list('⚙️ Pengaturan', [{ title: 'Pengaturan Sambutan', rows }]), button.quick('🖼️ Tes Welcome', `${prefix}testwelcome`)], m);
+    },
+
+    // Hook untuk pengujian
+    _setCanvas: (v) => A.setCanvas(v),
+    _render: render,
+    _defaults: { DEFAULT_WELCOME, DEFAULT_BYE }
+};

@@ -1,0 +1,716 @@
+# IsseiMD
+
+<div align="center">
+
+<img src="assets/banner.svg" alt="IsseiMD" width="100%">
+
+**Bot WhatsApp berbasis [zapo-js](https://zapo.to/) + Node.js (CommonJS) dengan arsitektur plugin.**
+
+Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-sesi, premium, QRIS, game, dan panel web.
+
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520.9-339933?logo=node.js&logoColor=white)
+![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
+![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
+![Version](https://img.shields.io/badge/version-8.11.2-blue)
+![Plugins](https://img.shields.io/badge/plugins-122%20file%20%C2%B7%20411%20command-FF5DA2)
+![Panel](https://img.shields.io/badge/panel-aurora%20glass-3D8BFF)
+
+</div>
+
+> [!WARNING]
+> Gunakan bot ini hanya di akun, grup, dan kontak yang kamu kelola atau yang sudah memberi izin.
+> Otomatisasi WhatsApp di luar ketentuan resmi berisiko membuat akun dibatasi atau diblokir.
+> Semua risiko ditanggung pengguna yang menjalankan bot.
+
+---
+
+## Ringkasan
+
+IsseiMD memisahkan **inti bot** (koneksi WhatsApp, sesi, database, antrean pesan) dari **fitur** yang tersimpan sebagai plugin di `src/plugins/<kategori>/`.
+
+```text
+WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
+                                      ↓
+                     lib/ (database, roleplay, jadibot, billing, web)
+                                      ↓
+                              Panel Web /panel
+```
+
+Kondisi saat ini:
+
+- **Versi:** 8.11.2
+- **Plugin:** 122 file • 411 command
+- **Kategori:** 15
+- **Runtime:** Node.js 22.x, PM2 `IsseiMD`
+- **Mata uang bot:** Rupiah (Rp)
+
+---
+
+## Highlight Fitur
+
+### Roleplay
+
+- Registrasi wajib gender: `.daftar Nama.Umur.L` atau `.daftar Nama.Umur.P`.
+- Laki-laki → **Waifu** (perempuan); Perempuan → **Husbu** (laki-laki).
+- Katalog MyAnimeList + AniList: **1.047 waifu** dan **1.591 husbu**.
+- Karakter eksklusif: sekali dilamar seseorang, user lain tidak bisa melamar karakter yang sama.
+- Non-premium: 1 pasangan. Premium: harem maksimal 10 pasangan per slot.
+- `.kencan`: 5 tahap interaktif + gambar suasana Pinterest + chat bebas.
+- `.rp` / `.roleplay`: pusat panduan roleplay sesuai gender.
+- `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.nikah`, `.quest`, `.kenangan`, `.kasihhadiah`.
+- `.harem`: dashboard canvas semua pasangan + pilih pasangan utama.
+- Level hubungan: Kenalan → Dekat → Pacar → Tunangan → Menikah.
+- Mood pasangan: Senang, Tenang, Kangen, Bosan, Ngambek.
+- Pernikahan minimal trust 100.
+- Misi harian 3/3 → +3 trust, +50 EXP, +Rp500.
+
+### AI & Media
+
+- **Gemini API** untuk `.obrol` dan chat bebas saat kencan, dengan AI memory per pasangan.
+- **Wink AI** untuk AI UHD/HD foto & video, Super Resolution, restore, hapus watermark, interpolasi frame, dll.
+- **Typography Video** dari 1–10 foto, mode HD 1080p60 atau ringan 720p30.
+- **Ping iOS** Light/Dark dan **Runtime** canvas.
+- **Profile canvas** dengan foto profil WhatsApp, statistik, pasangan sesuai gender, level, mood, dan caption teks lengkap.
+- **Cek SN** `.ceksn` dengan tombol copy.
+- **Notifikasi GitHub:** commit baru di repo GitHub dikirim otomatis ke channel WhatsApp.
+
+---
+
+## Fix • Update • Upgrade
+
+### Upgrade
+
+- Roleplay waifu/husbu lengkap: registrasi gender, katalog MAL + AniList, exclusivity karakter, harem Premium, kencan 5 tahap, hadiah, album kenangan, pernikahan, misi harian, level hubungan, mood, dan AI memory Gemini.
+- Integrasi **Gemini API** sebagai AI chat roleplay dengan fallback lokal.
+- Integrasi **Wink AI** dari `Fanzadigital/Wink-AI` dengan perbaikan bug.
+- Integrasi **Typography Video** dari `NimzzAI/fitur`.
+- Dashboard `.harem`, kartu profil waifu/husbu berbasis canvas, `.profile` canvas, dan `.ceksn`.
+- Video playback `playcall`/`playvideo` dirombak: encode 2 tahap, drop frame saat backlog, backpressure, pacing stabil, audio 16 kHz mono, target buffer 120 ms, deteksi keyframe H.264, dukungan rotasi metadata, dan log ringkasan `PLAYCALL`.
+- Panel web Aurora, jadibot multi-sesi, premium, KiPay QRIS, dan rich message tetap berjalan di atas arsitektur plugin.
+
+### Update
+
+- Dataset karakter berkembang dari 18.719 karakter (500 anime MAL) menjadi **19.047 karakter**.
+- Gender tersedia untuk **1.047 female** dan **1.591 male**.
+- Penambahan karakter anime terkenal dari Top 1.000 favorit AniList yang belum tersedia.
+- Alias pencarian: `Kirito`, `Artoria Pendragon`, `Tanya Degurechaff`, `Sung Jin-Woo`, `Tsunade Senju`, `Medusa`, dll.
+- `.daftar` wajib gender dan `.setgender L/P` untuk akun lama.
+- Menambahkan notifikasi commit GitHub ke channel WhatsApp lewat `.github`.
+- Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
+- Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
+- Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
+- Mata uang diseragamkan ke **Rupiah (Rp)** di profil, menu, roleplay, dan game.
+- `npm run check` sekarang memeriksa semua file `.js` dan `.mjs` di `src/` dan `scripts/`.
+- README dirombak mengikuti kondisi terbaru.
+
+### Fix
+
+- **Cache error:** memperbaiki banjir error `HANDLER ✖ Cache max keys amount exceeded` dari NodeCache dengan `TtlCache` berbatas di `src/lib/core/jid.js`.
+- **Jadibot auto-restore:** hanya jadibot berstatus `open` (ON) yang dinyalakan ulang setelah restart; status `closed`, `failed`, `expired`, dan `connecting` tidak dipulihkan otomatis.
+- **Streaming media:** optimasi streaming unduhan dan penulisan file.
+- **Profil:** caption teks lengkap kembali dikirim di bawah canvas, foto profil WhatsApp dipakai dengan fallback inisial, label “Saldo Koin” diganti “Saldo Rupiah”, dan pasangan ditampilkan sesuai gender saja.
+- **Kartu waifu/husbu:** foto karakter berubah menjadi profile card canvas + watermark `© IsseiMD`, badge `UTAMA`, `MENIKAH`, level, mood, dan caption teks lengkap.
+- **Wink AI:** memperbaiki bug `minted.gid`, parsing `--params`, timeout jaringan, lokasi cache GID, deteksi MIME, cleanup temp, guard per-user, dan fallback kirim dokumen.
+- **Typography:** memperbaiki pemetaan foto ke seluruh scene kartu dan menambahkan mode multi-foto 1–10 foto dengan skip foto yang gagal dimuat.
+- **Ping/Runtime:** dibangun ulang dengan desain iOS Light/Dark.
+- **Roleplay claim:** user lain tidak bisa melamar karakter yang sudah dimiliki; user yang sama juga tidak bisa melamar karakter yang sama dua kali.
+
+### Urutan Pengembangan
+
+| Tahap | Hasil |
+| --- | --- |
+| 1 | Fondasi IsseiMD v8.11.1: plugin, jadibot, premium, KiPay, panel web, rich message, game, group tools |
+| 2 | Perbaikan playback video, streaming media, dan `.menu` |
+| 3 | Roleplay dasar: dataset MAL, katalog waifu/husbu, exclusivity karakter |
+| 4 | Kencan 5 tahap, album, hadiah, gambar Pinterest, kartu waifu canvas |
+| 5 | Registrasi gender, roleplay sesuai gender, harem Premium, migrasi data lama |
+| 6 | Profil canvas, `.harem`, `.ceksn`, pernikahan trust 100, penambahan karakter terkenal |
+| 7 | `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.quest`, level, mood, Gemini + AI memory |
+| 8 | Ping iOS, Wink AI, Typography multi-foto, config baru |
+| 9 | Fix cache, fix jadibot restore, `npm run check` `.mjs`, README baru |
+
+---
+
+## Persyaratan
+
+| Kebutuhan | Keterangan |
+| --- | --- |
+| **Node.js** | Minimal **20.9** sesuai `package.json`; disarankan **Node.js 22+** karena panel web memakai `node:sqlite`. |
+| **npm** | Disertakan bersama Node.js. |
+| **ffmpeg** | Wajib untuk Typography, stiker audio, dan pengolahan video/audio. Ubuntu/Debian: `sudo apt install ffmpeg` |
+| **Akun WhatsApp** | Nomor untuk bot, disarankan nomor khusus. |
+| **@napi-rs/canvas** | Dependency utama untuk kartu gambar. |
+| **sharp** | Opsional, untuk stiker/konversi gambar. |
+| **Jaringan** | Akses WhatsApp, MyAnimeList/Pinterest, Gemini API, dan Wink/Meitu sesuai fitur yang dipakai. |
+
+---
+
+## Instalasi
+
+```bash
+git clone <url-repositori-kamu> IsseiMD
+cd IsseiMD
+npm ci
+```
+
+Jika tidak ada `package-lock.json`, gunakan `npm install`.
+
+Sebelum menjalankan:
+
+1. Ubah `ownerNumber` di `src/config.js` (atau `config.js`) ke nomor WhatsApp kamu, format `628xxxxxxxxxx`.
+2. Tentukan `selfMode`:
+   - `true` → hanya owner yang dilayani.
+   - `false` → melayani publik sesuai aturan plugin.
+3. Isi kredensial lewat `.env`, jangan menaruh API key di source code.
+
+---
+
+## Konfigurasi
+
+`config.js` adalah shim ke `src/config.js`. Nilai yang belum ada akan diisi dari `src/lib/core/configDefaults.js` tanpa menimpa nilai yang sudah kamu set.
+
+### `.env`
+
+Contoh isi `.env`:
+
+```env
+# Wajib untuk AI Gemini (opsional; tanpa key pakai fallback lokal)
+GEMINI_API_KEY=API_KEY_GEMINI_KAMU
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# Alternatif nama env Gemini:
+# GOOGLE_API_KEY=
+# GOOGLE_GENAI_API_KEY=
+
+# Opsional
+OWNER_NUMBER=6288989721627
+PAIRING_NUMBER=6285829304548
+KIPAY_API_KEY=
+WEB_PANEL_URL=https://panel.manzxy.biz.id
+
+# Opsional Wink
+WINK_TOKEN=
+WINK_GID_CACHE=./database/.wink_gid
+
+# Opsional Typography
+TYPOGRAPHY_CACHE_DIR=./database/.typography-cache
+
+# Opsional GitHub Channel Notify
+GITHUB_TOKEN=
+GITHUB_REPO=
+GITHUB_BRANCH=main
+GITHUB_INTERVAL_MIN=5
+```
+
+API key Gemini gratis: <https://aistudio.google.com/apikey>
+
+`src/config.js` memuat `.env` otomatis saat bot start. Restart bot setelah mengubah `.env`.
+
+### Pengaturan utama
+
+| Kunci | Keterangan |
+| --- | --- |
+| `botName`, `ownerName`, `ownerNumber` | Identitas bot dan daftar root owner. |
+| `selfMode` | `true` hanya owner, `false` publik. |
+| `usePairingCode`, `pairingNumber` | Metode login dan nomor pairing. |
+| `prefix`, `prefixes`, `multiPrefix` | Awalan command. |
+| `sessionName` | Nama sesi utama di `session_zapo/<sessionName>.sqlite`. |
+| `limit.daily` | Limit harian user biasa. |
+| `premium.price` | Harga premium harian/jam. |
+| `jadibot` | Batas, harga, dan paket jadibot. |
+| `kipay.api_key` | API key KiPay untuk tagihan QRIS. |
+| `replyStyle` | `forward`, `ad`, atau `plain`. |
+| `database.path`, `database.autoBackup` | Lokasi `db.json` dan backup otomatis. |
+| `port`, `enableKeepAliveServer` | HTTP keep-alive / panel web. |
+| `webPanelUrl` | Alamat publik panel web. |
+
+### Pengaturan roleplay
+
+Default ada di `src/lib/core/configDefaults.js`:
+
+```js
+roleplay: {
+    enabled: true,
+    minAge: 17,
+    minLevel: 10,
+    dateCooldownMs: 60 * 60 * 1000,
+    maxTrust: 500,
+    haremMax: 10,
+    marriageTrust: 100,
+    anniversaryReminder: true,
+    aiTimeoutMs: 20000,
+    aiMemoryMessages: 16
+}
+```
+
+### Pengaturan Wink & Typography
+
+```js
+wink: {
+    pollMs: 3000,
+    timeoutMs: 600000,
+    retries: 8,
+    allowJadibot: true
+},
+typography: {
+    maxPhotos: 10,
+    maxPhotoBytes: 20 * 1024 * 1024
+},
+githubNotify: {
+    enabled: false,
+    repo: '',
+    branch: 'main',
+    intervalMin: 5
+}
+```
+
+---
+
+## Menjalankan Bot
+
+```bash
+npm start         # jalankan bot utama
+npm run login     # paksa pilih mode login
+npm run pairing   # pairing code
+npm run qr        # login QR
+```
+
+Atau lewat PM2:
+
+```bash
+pm2 start ecosystem.config.js
+pm2 save
+pm2 logs IsseiMD
+```
+
+Catatan:
+
+- **Satu sesi WhatsApp hanya boleh dipakai satu proses.** File sesi dikunci dengan `.sqlite.lock`.
+- Sesi utama: `session_zapo/session.sqlite`; jadibot: `session_zapo/jadibot_<nomor>.sqlite`.
+- Saat restart, hanya jadibot berstatus `open` yang dipulihkan otomatis.
+- `scripts/dev.js` adalah supervisor yang restart saat source berubah.
+- Setelah mengubah `.env`, `config.js`, atau `node_modules`: `pm2 restart IsseiMD --update-env`.
+
+---
+
+## Fitur Roleplay
+
+### Pendaftaran & Gender
+
+```text
+.daftar Budi.17.L      → laki-laki
+.daftar Siti.17.P      → perempuan
+.setgender L
+.setgender P
+.cekdaftar / .mydata
+.ceksn
+```
+
+- Nama 2–25 karakter.
+- Umur mengikuti `config.register.minAge`–`maxAge`.
+- Gender disimpan di `user.gender` (`male`/`female`).
+- User laki-laki hanya memakai slot **waifu**; user perempuan hanya **husbu**.
+- User lama tanpa gender diminta menjalankan `.setgender L/P`.
+
+### Katalog
+
+| Command | Fungsi |
+| --- | --- |
+| `.waifulist [halaman]` | Daftar seluruh waifu |
+| `.waifulist terkenal [halaman]` | Hanya karakter terkenal (≥5.000 favorit) |
+| `.husbulist [halaman]` | Daftar seluruh husbu |
+| `.husbulist terkenal [halaman]` | Hanya husbu terkenal |
+| `.cariwaifu <nama/anime>` | Cari waifu |
+| `.carihusbu <nama/anime>` | Cari husbu |
+
+### Melamar & Harem
+
+```text
+.lamarwaifu Mikasa
+.lamarwaifu #40881
+.lamarhusbu Luffy
+```
+
+- Karakter yang sudah dimiliki user lain tidak bisa dilamar lagi.
+- User yang sama tidak bisa melamar karakter yang sama dua kali.
+- Non-premium: maksimal 1 pasangan per slot.
+- Premium: maksimal `config.roleplay.haremMax` (default 10) per slot.
+- Owner juga mendapat akses harem.
+- `.harem` / `.haremku` → dashboard canvas semua pasangan.
+- `.harem utama <nomor|nama>` → memilih pasangan utama yang tampil di profil.
+
+### Melihat & Memutus Pasangan
+
+```text
+.waifuku                    → kartu waifu / daftar harem
+.waifuku 2                  → kartu pasangan ke-2
+.waifuku Mikasa             → pilih lewat nama
+.husbuku
+.husbuku Luffy
+.putuswaifu 1
+.putuswaifu all
+.putushusbu 1
+.putushusbu all
+```
+
+Kartu berupa canvas berisi foto karakter, nama, anime, peran, favorit, trust bar, level hubungan, status menikah, kenangan/hadiah, serta watermark `© IsseiMD`. Caption teks lengkap tetap dikirim di bawah gambar.
+
+### Interaksi
+
+| Command | Fungsi |
+| --- | --- |
+| `.kencan [nomor\|nama]` | Kencan interaktif 5 tahap (user laki-laki/waifu; user perempuan otomatis husbu) |
+| `.kencani [nomor\|nama]` | Kencan husbu untuk user perempuan |
+| `.kencan batal` | Batalkan sesi kencan |
+| `.sayang [nomor\|nama]` | Interaksi harian + streak + trust/EXP/Rp |
+| `.obrol` | Mulai mode ngobrol bebas |
+| `.obrol pesan` | Langsung kirim pesan pertama (pasangan tunggal) |
+| `.obrol stop` | Hentikan mode ngobrol |
+| `.tantangan [nomor\|nama]` | Mulai skenario tantangan pasangan |
+| `.tantangan <1-3>` | Jawab pilihan tantangan |
+| `.anniversary [nomor\|nama]` / `.jadian` | Cek/klaim hadiah anniversary |
+| `.kasihhadiah <1-3\|nama> [nomor\|nama]` | Beri hadiah untuk menaikkan trust |
+| `.kenangan [nomor\|nama]` | Lihat album kenangan |
+| `.nikah [nomor\|nama]` | Menikah jika trust minimal 100 |
+| `.quest [nomor\|nama]` | Lihat progres misi harian |
+
+#### Level hubungan
+
+| Level | Syarat Trust |
+| --- | --- |
+| Kenalan | 0–24 |
+| Dekat | 25–49 |
+| Pacar | 50–74 |
+| Tunangan | 75–99 |
+| Menikah | `.nikah` berhasil (minimal trust 100) |
+
+#### Mood pasangan
+
+| Mood | Kondisi |
+| --- | --- |
+| 😊 Senang | < 6 jam |
+| 😌 Tenang | 6–23 jam |
+| 🥺 Kangen | 24–47 jam |
+| 😐 Bosan | 48–71 jam |
+| 😤 Ngambek | ≥ 72 jam |
+
+Jika pasangan sedang Kangen/Bosan/Ngambek, interaksi berikutnya memberi bonus **+1 trust**.
+
+#### Misi harian `.quest`
+
+1. Ajak ngobrol — `.obrol` atau `.sayang`
+2. Beri hadiah — `.kasihhadiah`
+3. Kencan / tantangan — `.kencan` atau `.tantangan`
+
+Hadiah 3/3: **+3 trust, +50 EXP, +Rp500**. Diklaim otomatis saat misi ketiga selesai, sekali per hari per pasangan.
+
+#### Pernikahan `.nikah`
+
+- Minimal trust/rasa sayang: `100`.
+- Status menikah tampil di kartu, profil, album, dan harem.
+- Pada harem Premium, setiap pasangan bisa dinikahi saat trust-nya sudah 100.
+
+#### AI memory Gemini
+
+- Riwayat percakapan per pasangan disimpan di `partner.aiHistory`.
+- Maksimal 16 pesan terakhir (`roleplay.aiMemoryMessages`).
+- System prompt Gemini mencakup nama karakter, anime, nama/gender user, level, mood, status menikah, kencan terakhir, hadiah terakhir, dan momen terakhir.
+- Tanpa `GEMINI_API_KEY` atau saat error/limit/timeout → fallback ke engine lokal.
+
+---
+
+## AI, Media & Tools
+
+### Gemini
+
+- Service: `src/lib/services/gemini.js`
+- Integrasi: `src/lib/roleplay/chat.js`
+- Env: `GEMINI_API_KEY` (atau `GOOGLE_API_KEY` / `GOOGLE_GENAI_API_KEY`)
+- Model: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
+- Fallback model: `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite`, `gemini-2.5-flash`
+
+### Wink AI
+
+Command:
+
+```text
+.wink                          → AI UHD (default) foto/video
+.wink hd                       → HD
+.wink superhd                  → Super HD
+.wink portrait                 → Portrait
+.wink super-res 4k            → Super Resolution 1080p/2k/4k/8k
+.wink old-photo-restore       → Restore foto lama
+.wink text-erase              → Hapus tulisan
+.wink watermark-erase         → Hapus watermark (video)
+.wink frame-interpolation     → Interpolasi frame (video)
+.wink features                 → Daftar 21 fitur
+.wink help                     → Bantuan
+```
+
+Kirim atau reply foto/video dengan caption command di atas. Maksimal media **150 MB**.
+
+### Typography Video
+
+```text
+.typography                     → mulai sesi foto (HD 1080p 60fps)
+.typography ringan              → mulai sesi 720p 30fps
+.typography batal               → batalkan
+.typography                     → render setelah semua foto terkirim
+```
+
+- Maksimal **10 foto**, **20 MB per foto**.
+- Foto dipakai bergantian di setiap bagian animasi.
+- Timer sesi 5 menit, di-reset setiap foto baru.
+- Membutuhkan `ffmpeg`.
+- Font di-cache di `database/.typography-cache`.
+
+### Ping & Runtime
+
+```text
+.ping
+.ping --light
+.ping --dark
+.runtime
+```
+
+- Tema otomatis mengikuti jam WIB (18.00–05.59 → dark).
+- `.ping` menampilkan gauge latensi, kualitas respon, RAM bot/VPS, CPU, disk, chart riwayat, dan statistik.
+- `.runtime` menampilkan uptime bot/VPS, restart database, jadibot aktif, dan versi Node.
+
+### Profile & SN
+
+```text
+.profile
+.ceksn
+```
+
+- `.profile` mengirim canvas profil + caption teks lengkap.
+- Foto profil WhatsApp diambil otomatis, fallback inisial.
+- `.ceksn` menampilkan SN dengan tombol **📋 Salin SN**.
+
+### Notifikasi GitHub ke Channel WhatsApp
+
+Bot memantau commit terbaru dari repository GitHub lalu mengirim ringkasan perubahan ke channel WhatsApp yang sudah diatur dengan `.setch`.
+
+Command owner:
+
+```text
+.setch <link saluran>                 → atur channel WA
+.github <owner/repo> [branch]        → simpan repo GitHub
+.github on                            → aktifkan pemantauan
+.github off                           → matikan
+.github interval <menit>             → atur interval (1–1440, default 5)
+.github now                           → cek commit sekarang / buat baseline
+.github test                          → kirim contoh notifikasi ke channel
+.github reset                         → hapus baseline
+```
+
+- Pemantauan memakai GitHub API (public repo tanpa token; isi `GITHUB_TOKEN` untuk private repo atau limit lebih aman).
+- Pengecekan pertama membuat baseline dan tidak mengirim notifikasi lama.
+- Jika ada commit baru, bot mengirim: repo, branch, jumlah commit, daftar pesan commit, nama author, dan link compare GitHub.
+- Channel diatur lewat `.setch` (atau `config.channel`).
+- Service: `src/lib/services/githubUpdate.js`
+- Plugin: `src/plugins/owner/github.js`
+
+---
+
+## Referensi Command Penting
+
+| Area | Contoh Command |
+| --- | --- |
+| Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.afk` |
+| Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
+| AI & Media | `.obrol`, `.wink`, `.typography`, `.ping`, `.hd`, `.s`, `.toimg` |
+| Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
+| Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme` |
+| Jadibot | `.jadibot`, `.listjadibot`, `.stopjadibot` |
+| Premium & Bayar | `.buyprem`, `.perpanjang`, `.batalbayar` |
+| Owner/Pengelolaan | `.setting`, `.self`, `.public`, `.reload`, `.listplug`, `.svplug`, `.github` |
+
+Daftar lengkap sesuai instalasi: `.menu` atau `.allmenu`.
+
+---
+
+## Struktur Proyek
+
+```text
+IsseiMD/
+├── index.js                    # shim → src/index.js
+├── config.js                   # shim → src/config.js
+├── ecosystem.config.js        # konfigurasi PM2
+├── package.json
+├── .env                        # kredensial lokal (jangan di-commit)
+├── assets/
+│   ├── banner.svg
+│   └── fonts/
+├── scripts/
+│   ├── dev.js                  # supervisor restart otomatis
+│   ├── cleanup.js
+│   ├── logout.js
+│   ├── status.js
+│   ├── license.js
+│   └── scrape_myanimelist_characters.js
+├── src/
+│   ├── index.js                # koneksi WhatsApp, login, reconnect, lifecycle
+│   ├── config.js               # konfigurasi (memuat .env)
+│   ├── handler/                # parser, message, access, events, texts
+│   ├── lib/
+│   │   ├── wa/                 # engine zapo, facade sock, media, video playback
+│   │   ├── bot/                # plugin loader, jadibot, cleaner, janitor
+│   │   ├── core/               # configDefaults, logger, utils, aurora canvas
+│   │   ├── data/               # database.js, economy.js
+│   │   ├── roleplay/
+│   │   │   ├── state.js        # pasangan, harem, level, mood, gender
+│   │   │   ├── catalog.js      # dataset MAL + AniList + alias
+│   │   │   ├── view.js         # tampilan katalog/karakter
+│   │   │   ├── card.js         # canvas kartu waifu/husbu
+│   │   │   ├── haremCard.js    # canvas dashboard harem
+│   │   │   ├── chat.js         # engine chat lokal + Gemini
+│   │   │   ├── challenges.js   # skenario tantangan
+│   │   │   ├── anniversary.js  # anniversary & daily streak
+│   │   │   ├── quest.js        # misi harian
+│   │   │   └── sceneImage.js   # gambar suasana Pinterest
+│   │   ├── services/
+│   │   │   ├── gemini.js
+│   │   │   ├── wink.js
+│   │   │   ├── winkCli.mjs
+│   │   │   ├── typography/     # render.mjs, TYPO.xml, paper.jpg, audio.m4a
+│   │   │   ├── pinterest.js
+│   │   │   └── ...
+│   │   ├── billing/            # payment KiPay, renewal, promotions, rental
+│   │   └── web/                # server REST, auth, store SQLite, public
+│   └── plugins/
+│       ├── ai/                 ├── main/         ├── roleplay/
+│       ├── anime/              ├── owner/        ├── sewa/
+│       ├── downloader/         ├── plugin/       ├── tools/
+│       ├── game/               ├── premium/
+│       ├── group/              ├── interactive/
+│       ├── info/               └── jadibot/
+├── database/                   # runtime: db.json, webpanel.db, cache
+├── session_zapo/               # runtime: sesi WhatsApp
+└── sessions_jadibot/           # runtime: sesi jadibot lama
+```
+
+Runtime data yang **jangan di-commit/dibagikan**:
+
+- `session_zapo/`, `sessions_jadibot/`
+- `database/db.json`, `database/webpanel.db`, backup, cache
+- `.env`, `verification-log.txt`
+- `database/.wink_gid`, `database/.typography-cache/`
+
+---
+
+## Panel Web
+
+Panel berjalan di port yang sama dengan HTTP keep-alive (`config.port`, default `3000`).
+
+```text
+http://localhost:3000/panel
+https://panel.manzxy.biz.id/panel
+```
+
+Fitur utama:
+
+- Dashboard jadibot, monitor, topup QRIS, transaksi, profil, dan menu owner.
+- Login email/password, Google OAuth, GitHub OAuth.
+- 2FA TOTP, rate limit login, session 12 jam.
+- Tab **Sistem** khusus owner: telemetri CPU/RAM/disk/suhu dan grafik trafik pesan/command.
+- Database panel: `database/webpanel.db` (SQLite via `node:sqlite`, butuh Node 22+).
+- Health publik: `GET /api/health`, `GET /api/auth/providers`.
+- Autentikasi: cookie sesi `mz_session` (HttpOnly) atau `Authorization: Bearer <token>`.
+
+---
+
+## Mengembangkan Plugin
+
+Plugin berada di `src/plugins/<kategori>/<nama>.js`, memakai CommonJS.
+
+```js
+module.exports = {
+    name: 'Contoh',
+    command: ['contoh'],
+    category: 'tools',
+    description: 'Membalas teks pengguna',
+    limit: 0,
+    async execute(sock, m, { text, reply }) {
+        await reply(`Teks: ${text}`);
+    }
+};
+```
+
+Properti akses: `rootOwner`, `owner`, `premium`, `group`, `private`, `admin`, `botAdmin`, `register`.
+
+- Biaya limit diambil dari `limit` plugin atau `limit.freeCategories`.
+- `execute()` yang mengembalikan `false` tidak memotong limit.
+- Hook `before(m, ctx)` berjalan sebelum command dicari; return `true` menghentikan pemrosesan.
+- Event socket lewat properti `events`.
+- Helper tombol/carousel: `src/lib/wa/rich.js`.
+- Canvas: `@napi-rs/canvas` lewat `src/lib/core/aurora.js`.
+
+---
+
+## Pemeriksaan & Deployment
+
+```bash
+npm run check
+```
+
+Perintah ini mengecek sintaks semua file `.js` dan `.mjs` di `src/` dan `scripts/`.
+
+PM2:
+
+```bash
+npm ci
+pm2 start ecosystem.config.js
+pm2 save
+pm2 logs IsseiMD
+```
+
+Operasional:
+
+- Jangan menjalankan dua proses dengan sesi WhatsApp yang sama.
+- Setelah `npm install` atau mengubah `.env`/config:
+  `pm2 restart IsseiMD --update-env`
+- Cek status: `pm2 status`
+- Batasi akses port panel web dengan firewall/reverse proxy bila perlu.
+
+### Catatan performa Typography
+
+Pada server uji 3 core / RAM 6 GB / tanpa GPU:
+
+- Ringan 720p 30fps: sekitar 20–30 detik, file ±2–3 MB.
+- HD 1080p 60fps: sekitar 1 menit, file ±4–5 MB.
+
+Waktu dapat berbeda tergantung CPU dan antrean.
+
+---
+
+## Keamanan Data
+
+- **Jangan bagikan** `.env`, `session_zapo/`, `database/`, `verification-log.txt`, atau arsip backup.
+- Ganti `ownerNumber` dan kredensial bawaan sebelum distribusi.
+- API key Gemini/KiPay/Capriole jangan ditulis di source atau log.
+- Root Owner memiliki akses penuh ke plugin berbahaya seperti `.eval`, `.exec`, edit file, dan upload plugin.
+- Data dari layanan luar (MyAnimeList, AniList, Pinterest, Gemini, Wink/Meitu) mengikuti ketentuan masing-masing layanan.
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab & solusi |
+| --- | --- |
+| Bot diam | Cek `selfMode`, prefix, `ownerNumber`, dan `pm2 logs IsseiMD`. |
+| Pairing/sesi gagal | Pastikan hanya satu proses memakai sesi. Hentikan proses lama, cek `session_zapo/*.sqlite.lock`, lalu `npm run login`. |
+| Bad session / putus berulang | Hentikan instance lain, cek lock basi, lalu pairing ulang bila perlu. |
+| Roleplay menolak user | Pastikan sudah `.daftar Nama.Umur.L/P` atau `.setgender L/P`. |
+| `.obrol` masih lokal | Isi `GEMINI_API_KEY` di `.env`, lalu restart bot. |
+| Gemini limit/error | Bot otomatis fallback ke engine lokal. |
+| Typography gagal | Pastikan `ffmpeg` terpasang dan cache font dapat ditulis. |
+| Wink gagal | Cek koneksi, ukuran media maks 150 MB, dan pesan error dari bot. |
+| Canvas profil/ping tidak muncul | Pastikan `@napi-rs/canvas` terpasang dan koneksi media sehat; bot akan fallback ke teks. |
+| Panel error setelah update | Hard refresh browser (Ctrl+Shift+R). |
+| Perubahan `lib/`/config belum terasa | Restart bot penuh lewat PM2 / `npm start`. |
+
+<div align="center">
+<sub>IsseiMD v8.11.2</sub>
+</div>

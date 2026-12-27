@@ -1,0 +1,14 @@
+{
+    "name": "IsseiMD — Panel Jadibot",
+    "short_name": "IsseiMD",
+    "description": "Kelola bot WhatsApp: jadibot, saldo, premium, dan monitor — langsung dari browser.",
+    "start_url": "/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#080b18",
+    "theme_color": "#080b18",
+    "icons": [
+        { "src": "/panel/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ]
+}
