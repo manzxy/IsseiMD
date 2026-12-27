@@ -290,7 +290,9 @@ function reset() {
 }
 
 async function sendTest() {
-    return await check({ force: true, test: true });
+    const result = await check({ force: true, test: true });
+    if (result.empty) throw new Error('Repo GitHub masih kosong (belum ada commit).');
+    return result;
 }
 
 module.exports = {

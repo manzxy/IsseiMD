@@ -117,6 +117,7 @@ module.exports = {
 
         const partner = state.makePartner(chosen, config);
         rp[slot].push(partner);
+        if (!rp.main?.[slot]) state.setPrimaryPartner(user, slot, partner.id);
         db.markDirty();
 
         const playerName = user.regName || pushname || user.name || 'Kamu';

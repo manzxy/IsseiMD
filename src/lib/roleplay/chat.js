@@ -239,8 +239,7 @@ function systemPrompt(partner, user, cfg) {
 }
 
 async function generateReply({ partner, user, text, session, config: cfg }) {
-    const local = freeReply({ partner, user, text, session });
-    if (!gemini.isConfigured()) return local;
+    if (!gemini.isConfigured()) return freeReply({ partner, user, text, session });
     try {
         const history = Array.isArray(partner?.aiHistory) ? partner.aiHistory.slice(-16) : [];
         const answer = await gemini.generate({
@@ -263,7 +262,7 @@ async function generateReply({ partner, user, text, session, config: cfg }) {
             lastWarnAt = Date.now();
             logWarn('GEMINI', `Fallback ke respons lokal: ${err?.message || err}`);
         }
-        return local;
+        return freeReply({ partner, user, text, session });
     }
 }
 

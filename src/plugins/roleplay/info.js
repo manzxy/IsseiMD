@@ -112,6 +112,17 @@ module.exports = {
         let partnerIndex = 0;
         const maxPartners = state.maxPartners(user, config, isOwner);
 
+        if (/^(all|semua|list|daftar)$/i.test(targetArg)) {
+            return await reply(
+                `${emoji} *DAFTAR ${label}* (${partners.length}/${maxPartners})\n` +
+                `━━━━━━━━━━━━━━\n\n` +
+                `${partnerLines(partners, config, user, slot)}\n\n` +
+                `Lihat kartu : *${prefix}${command} <nomor|nama>*\n` +
+                `Ajak kencan : *${prefix}${dateCommand} <nomor|nama>*\n` +
+                `Putus       : *${prefix}putus${slot} <nomor|nama|all>*`
+            );
+        }
+
         if (targetArg) {
             partner = state.findPartner(user, slot, targetArg);
             if (!partner) {
@@ -122,17 +133,9 @@ module.exports = {
                 );
             }
             partnerIndex = partners.findIndex((item) => String(item.id) === String(partner.id));
-        } else if (partners.length === 1) {
-            partner = partners[0];
         } else {
-            return await reply(
-                `${emoji} *DAFTAR ${label}* (${partners.length}/${maxPartners})\n` +
-                `━━━━━━━━━━━━━━\n\n` +
-                `${partnerLines(partners, config, user, slot)}\n\n` +
-                `Lihat kartu : *${prefix}${command} <nomor|nama>*\n` +
-                `Ajak kencan : *${prefix}${dateCommand} <nomor|nama>*\n` +
-                `Putus       : *${prefix}putus${slot} <nomor|nama|all>*`
-            );
+            partner = state.primaryPartner(user, slot) || partners[0];
+            partnerIndex = partners.findIndex((item) => String(item.id) === String(partner.id));
         }
 
         const mismatch = state.partnerGenderMismatch(partner, slot);

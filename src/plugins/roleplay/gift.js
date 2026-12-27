@@ -80,19 +80,9 @@ module.exports = {
             );
         }
 
-        if (partners.length > 1 && !selector) {
-            const maxPartners = state.maxPartners(user, config, isOwner);
-            const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');
-            return await reply(
-                `${emoji} *PILIH ${label}* (${partners.length}/${maxPartners})\n` +
-                `━━━━━━━━━━━━━━\n\n${lines}\n\n` +
-                `Ketik: *${prefix}${command} ${raw || '<1-3|nama>'} <nomor|nama>*`
-            );
-        }
-
         const partner = partners.length === 1
             ? partners[0]
-            : state.findPartner(user, slot, selector);
+            : (selector ? state.findPartner(user, slot, selector) : (state.primaryPartner(user, slot) || partners[0]));
         if (!partner) {
             const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');
             return await reply(

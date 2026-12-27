@@ -356,6 +356,8 @@ Catatan:
 
 Kartu berupa canvas berisi foto karakter, nama, anime, peran, favorit, trust bar, level hubungan, status menikah, kenangan/hadiah, serta watermark `© IsseiMD`. Caption teks lengkap tetap dikirim di bawah gambar.
 
+Jika punya harem, perintah tanpa nomor otomatis memakai **pasangan utama**. Pilih pasangan lain dengan menambahkan `<nomor|nama>`. Lihat semua dengan `.waifuku list` atau `.husbuku list`.
+
 ### Interaksi
 
 | Command | Fungsi |

@@ -224,6 +224,7 @@ module.exports = {
         let session = waiting.get(key);
 
         if (!session && isCommand(body)) {
+            if (rendering.has(key)) return false;
             const match = body.match(/^[.!\/#~]([a-zA-Z0-9_-]+)(?:\s+([\s\S]*))?$/);
             const cmd = match?.[1]?.toLowerCase();
             if (!cmd || !['typography', 'typo'].includes(cmd)) return false;

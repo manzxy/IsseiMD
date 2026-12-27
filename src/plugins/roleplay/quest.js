@@ -46,19 +46,15 @@ module.exports = {
         } else {
             const selector = String(args[0] || '').trim();
             if (!selector) {
-                return await reply(
-                    `🎯 *PILIH ${label} UNTUK MISI HARIAN* (${partners.length}/${state.maxPartners(user, config, isOwner)})\n` +
-                    `━━━━━━━━━━━━━━\n\n` +
-                    `${progressList(partners, config, user, slot)}\n\n` +
-                    `Ketik: *${prefix}quest <nomor|nama>*`
-                );
-            }
-            partner = state.findPartner(user, slot, selector);
-            if (!partner) {
-                return await reply(
-                    `❌ Pasangan _"${selector}"_ tidak ditemukan.\n\n` +
-                    `${progressList(partners, config, user, slot)}`
-                );
+                partner = state.primaryPartner(user, slot) || partners[0];
+            } else {
+                partner = state.findPartner(user, slot, selector);
+                if (!partner) {
+                    return await reply(
+                        `❌ Pasangan _"${selector}"_ tidak ditemukan.\n\n` +
+                        `${progressList(partners, config, user, slot)}`
+                    );
+                }
             }
         }
 

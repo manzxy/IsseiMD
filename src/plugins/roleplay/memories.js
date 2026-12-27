@@ -86,15 +86,9 @@ module.exports = {
         let partner = null;
         if (partners.length === 1) {
             partner = partners[0];
+        } else if (!selector) {
+            partner = state.primaryPartner(user, slot) || partners[0];
         } else {
-            if (!selector) {
-                const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');
-                return await reply(
-                    `📸 *PILIH ${label}* (${partners.length}/${state.maxPartners(user, config, isOwner)})\n` +
-                    `━━━━━━━━━━━━━━\n\n${lines}\n\n` +
-                    `Lihat album: *${prefix}kenangan <nomor|nama>*`
-                );
-            }
             partner = state.findPartner(user, slot, selector);
             if (!partner) {
                 const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');

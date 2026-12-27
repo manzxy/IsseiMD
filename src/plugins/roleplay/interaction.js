@@ -44,18 +44,10 @@ function partnerList(partners, config, user, slot) {
     ).join('\n');
 }
 
-async function choosePartner(user, slot, partners, args, config, prefix, command, reply) {
+async function choosePartner(user, slot, partners, args, config, reply) {
     if (partners.length === 1) return partners[0];
     const selector = String(args[0] || '').trim();
-    if (!selector) {
-        await reply(
-            `💞 *PILIH ${slot === 'husbu' ? 'HUSBU' : 'WAIFU'}* (${partners.length}/${state.maxPartners(user, config)})\n` +
-            `━━━━━━━━━━━━━━\n\n` +
-            `${partnerList(partners, config, user, slot)}\n\n` +
-            `Ketik: *${prefix}${command} <nomor|nama>*`
-        );
-        return null;
-    }
+    if (!selector) return state.primaryPartner(user, slot) || partners[0];
     const partner = state.findPartner(user, slot, selector);
     if (!partner) {
         await reply(
@@ -183,18 +175,14 @@ module.exports = {
             } else {
                 const selector = String(args[0] || '').trim();
                 if (!selector) {
-                    return await reply(
-                        `💬 *MULAI NGOBROL*\n` +
-                        `━━━━━━━━━━━━━━\n\n` +
-                        `${partnerList(partners, config, user, slot)}\n\n` +
-                        `Ketik: *${prefix}${command} <nomor|nama>*`
-                    );
+                    partner = state.primaryPartner(user, slot) || partners[0];
+                } else {
+                    partner = state.findPartner(user, slot, selector);
+                    if (!partner) {
+                        return await reply(`❌ Pasangan _"${selector}"_ tidak ditemukan.\n\n${partnerList(partners, config, user, slot)}`);
+                    }
+                    firstMessage = args.slice(1).join(' ').trim();
                 }
-                partner = state.findPartner(user, slot, selector);
-                if (!partner) {
-                    return await reply(`❌ Pasangan _"${selector}"_ tidak ditemukan.\n\n${partnerList(partners, config, user, slot)}`);
-                }
-                firstMessage = args.slice(1).join(' ').trim();
             }
             const key = chatKey(ctx);
             const session = {
@@ -220,7 +208,7 @@ module.exports = {
             );
         }
 
-        const partner = await choosePartner(user, slot, partners, args, config, prefix, command, reply);
+        const partner = await choosePartner(user, slot, partners, args, config, reply);
         if (!partner) return;
 
         const now = Date.now();

@@ -57,19 +57,15 @@ module.exports = {
         } else {
             const selector = String(args[0] || '').trim();
             if (!selector) {
-                return await reply(
-                    `💍 *PILIH ${label} YANG INGIN DINIKAHI*\n` +
-                    `━━━━━━━━━━━━━━\n\n` +
-                    `${listLines(partners, config, user, slot)}\n\n` +
-                    `Ketik: *${prefix}nikah <nomor|nama>*`
-                );
-            }
-            partner = state.findPartner(user, slot, selector);
-            if (!partner) {
-                return await reply(
-                    `❌ Pasangan _"${selector}"_ tidak ditemukan.\n\n` +
-                    `${listLines(partners, config, user, slot)}`
-                );
+                partner = state.primaryPartner(user, slot) || partners[0];
+            } else {
+                partner = state.findPartner(user, slot, selector);
+                if (!partner) {
+                    return await reply(
+                        `❌ Pasangan _"${selector}"_ tidak ditemukan.\n\n` +
+                        `${listLines(partners, config, user, slot)}`
+                    );
+                }
             }
         }
 

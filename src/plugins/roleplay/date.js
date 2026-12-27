@@ -433,22 +433,17 @@ module.exports = {
                 partner = partners[0];
             } else {
                 if (!rawArg) {
-                    const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');
-                    return await reply(
-                        `${emoji} *PILIH ${label}* (${partners.length}/${maxPartners})\n` +
-                        `━━━━━━━━━━━━━━\n\n${lines}\n\n` +
-                        `Ajak kencan: *${prefix}${cmd} <nomor|nama>*\n` +
-                        `Lihat kartu: *${prefix}${isHusbu ? 'husbuku' : 'waifuku'} <nomor|nama>*`
-                    );
-                }
-                partner = state.findPartner(user, slot, rawArg);
-                if (!partner) {
-                    const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');
-                    return await reply(
-                        `❌ Pasangan _"${rawArg}"_ tidak ditemukan di daftar ${label.toLowerCase()}mu.\n\n` +
-                        `${lines}\n\n` +
-                        `Ajak kencan: *${prefix}${cmd} <nomor|nama>*`
-                    );
+                    partner = state.primaryPartner(user, slot) || partners[0];
+                } else {
+                    partner = state.findPartner(user, slot, rawArg);
+                    if (!partner) {
+                        const lines = partners.map((item, i) => `${i + 1}. *${item.name}* (♥${state.trustOf(item, config)})`).join('\n');
+                        return await reply(
+                            `❌ Pasangan _"${rawArg}"_ tidak ditemukan di daftar ${label.toLowerCase()}mu.\n\n` +
+                            `${lines}\n\n` +
+                            `Ajak kencan: *${prefix}${cmd} <nomor|nama>*`
+                        );
+                    }
                 }
             }
         }
