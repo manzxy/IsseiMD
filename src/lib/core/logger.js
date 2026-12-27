@@ -38,7 +38,7 @@ const TAG_COLORS = {
     WEBAUTH: C.brand, WEBGUARD: C.warn, PAYMENT: C.ok, SEWA: C.ok, RENTAL: C.ok, RENEWAL: C.ok,
     PLUGINS: chalk.hex('#a78bfa'), PLUGIN: chalk.hex('#a78bfa'), DB: chalk.hex('#a78bfa'),
     GUARD: C.err, VERSI: C.cyan, SCHEDULER: C.cyan, HANDLER: C.info, QUEUE: C.warn,
-    REFERRAL: C.ok, OTP: C.warn, BACKUP: C.info, MSG: C.dim, CMD: C.ok, ANTICALL: C.err,
+    REFERRAL: C.ok, OTP: C.warn, BACKUP: C.info, MSG: C.dim, CMD: C.ok, ANTICALL: C.err, PRAYER: C.ok,
 };
 const tagColor = (t) => TAG_COLORS[String(t || '').toUpperCase()] || C.info;
 

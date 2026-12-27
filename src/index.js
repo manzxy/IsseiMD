@@ -19,6 +19,7 @@ const rental = require('./lib/billing/rental');
 const cleaner = require('./lib/bot/cleaner');
 const animeUpdates = require('./lib/services/animeUpdates');
 const githubUpdate = require('./lib/services/githubUpdate');
+const prayerTimes = require('./lib/services/prayerTimes');
 const roleplayReminder = require('./lib/roleplay/reminder');
 const { handleIncomingMessage, bindEvents, getStoredMessage } = require('./handler/index');
 const { numberOf } = require('./lib/core/utils');
@@ -59,7 +60,7 @@ async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
     logWarn('SHUTDOWN', `${signal} diterima, menyimpan data...`);
-    try { await jadibot.shutdownAll(); payment.stop(); renewal.stop(); rental.stop(); cleaner.stop(); animeUpdates.stop(); githubUpdate.stop(); roleplayReminder.stop(); } catch {}
+    try { await jadibot.shutdownAll(); payment.stop(); renewal.stop(); rental.stop(); cleaner.stop(); animeUpdates.stop(); githubUpdate.stop(); prayerTimes.stop(); roleplayReminder.stop(); } catch {}
     try { currentSock?.ws?.close(); } catch {}
     db.saveSync();
     keepAlive.stop();
@@ -283,6 +284,7 @@ async function startBotZapo() {
     rental.setSock(sock);
     animeUpdates.setSock(sock);
     githubUpdate.setSock(sock);
+    prayerTimes.setSock(sock);
     bindEvents(sock, { isActive: () => currentSock === sock });
 
     // Link-code pairing harus diminta SAAT handshake berjalan.
@@ -355,6 +357,7 @@ rental.start();
 cleaner.start();
 animeUpdates.start();
 githubUpdate.start();
+prayerTimes.start();
 
 // Tentukan mode login sebelum koneksi: flag > sesi tersimpan > prompt.
 (async () => {

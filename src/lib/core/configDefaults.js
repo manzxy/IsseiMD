@@ -62,6 +62,21 @@ const DEFAULTS = {
         channelFollowerCount: 1000,
         verifyCommands: ['verify', 'cekjoin', 'cekgate', 'cekakses']
     },
+    primbon: { timeoutMs: 20000, cacheMinutes: 10 },
+    autoJadwalSholat: {
+        enabled: true,
+        defaultCityId: '1301',
+        defaultCityName: 'KOTA JAKARTA',
+        cityApi: 'https://api.myquran.com/v2/sholat/kota/semua',
+        scheduleApi: 'https://api.myquran.com/v2/sholat/jadwal/{cityId}/{year}/{month}/{day}',
+        audioUrlTemplate: 'https://islamcan.com/audio/adhan/azan{index}.mp3',
+        audioEnabled: true,
+        audioIndex: 1,
+        sendWindowMin: 5,
+        tickSec: 20,
+        cacheMinutes: 360,
+        timeoutMs: 20000
+    },
     githubNotify: { enabled: false, repo: '', branch: 'main', intervalSec: 15 },
     replyStyle: 'forward',
     channel: { jid: '', name: 'IsseiMD', serverMessageId: -1 },

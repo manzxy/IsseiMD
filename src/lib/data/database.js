@@ -77,7 +77,16 @@ const templates = {
             detect: false,                      // deteksi perubahan grup (nama, deskripsi, admin, dll)
             rules: '',
             language: 'id',
-            prefix: ''                          // prefix khusus grup ('' = ikut config)
+            prefix: '',                         // prefix khusus grup ('' = ikut config)
+            autoJadwalSholat: {
+                enabled: false,
+                cityId: '',
+                cityName: '',
+                audio: true,
+                audioIndex: 1,
+                lastSentKey: '',
+                lastSentAt: 0
+            }
         },
         rent: { active: false, since: 0, expire: 0, by: '', reminded: false, expiredPending: false, expiredNotified: false, leaveAt: 0, lastDurationMs: 0 },
         disabledCommands: [],                   // command yang dimatikan di grup ini

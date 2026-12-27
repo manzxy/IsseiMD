@@ -12,7 +12,7 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-123%20file%20%C2%B7%20415%20command-FF5DA2)
+![Plugins](https://img.shields.io/badge/plugins-125%20file%20%C2%B7%20422%20command-FF5DA2)
 ![Panel](https://img.shields.io/badge/panel-aurora%20glass-3D8BFF)
 
 </div>
@@ -56,7 +56,7 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 123 file • 415 command
+- **Plugin:** 125 file • 422 command
 - **Kategori:** 15
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
@@ -91,6 +91,8 @@ Kondisi saat ini:
 - **Cek SN** `.ceksn` dengan tombol copy.
 - **Notifikasi GitHub:** commit baru di repo GitHub dikirim otomatis ke channel WhatsApp dengan daftar file/folder yang berubah.
 - **Gate akses:** user wajib bergabung ke channel dan grup resmi sebelum memakai bot; pengecualian owner, jadibot, dan sewa bot.
+- **Auto Jadwal Sholat:** jadwal sholat otomatis per grup + audio adzan, dengan sumber Bimas Islam Kemenag via MyQuran dan audio IslamCan.
+- **Primbon Jawa:** cek weton, ramalan jodoh, tafsir mimpi, dan arti nama dengan scraping data dari Primbon.com.
 
 ---
 
@@ -115,6 +117,8 @@ Kondisi saat ini:
 - `.daftar` wajib gender dan `.setgender L/P` untuk akun lama.
 - Menambahkan notifikasi commit GitHub ke channel WhatsApp lewat `.github`.
 - Menambahkan gate akses wajib join channel dan grup untuk user; pengecualian owner, jadibot, dan sewa bot.
+- Menambahkan fitur **Auto Jadwal Sholat** (`.autojadwalsholat`) dengan jadwal Bimas Islam Kemenag via MyQuran dan audio adzan IslamCan.
+- Menambahkan fitur **Primbon Jawa** (`.primbon`) untuk weton, ramalan jodoh, tafsir mimpi, dan arti nama dari Primbon.com.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
@@ -297,6 +301,24 @@ accessGate: {
     exemptJadibot: true,
     notifyCooldownSec: 30,
     verifyCommands: ['verify', 'cekjoin', 'cekgate', 'cekakses']
+},
+primbon: {
+    timeoutMs: 20000,
+    cacheMinutes: 10
+},
+autoJadwalSholat: {
+    enabled: true,
+    defaultCityId: '1301',
+    defaultCityName: 'KOTA JAKARTA',
+    cityApi: 'https://api.myquran.com/v2/sholat/kota/semua',
+    scheduleApi: 'https://api.myquran.com/v2/sholat/jadwal/{cityId}/{year}/{month}/{day}',
+    audioUrlTemplate: 'https://islamcan.com/audio/adhan/azan{index}.mp3',
+    audioEnabled: true,
+    audioIndex: 1,
+    sendWindowMin: 5,
+    tickSec: 20,
+    cacheMinutes: 360,
+    timeoutMs: 20000
 }
 ```
 
@@ -588,6 +610,86 @@ Command owner:
 
 ---
 
+## Auto Jadwal Sholat
+
+Fitur otomatis mengirim pengumuman bergambar (caption berisi salam, jadwal hari ini, dan pesan doa) ke grup pada waktu Subuh, Dzuhur, Ashar, Maghrib, dan Isya, sekaligus melampirkan audio adzan.
+
+### Perintah
+
+```text
+.autojadwalsholat                     → status + jadwal hari ini
+.autojadwalsholat on / off            → aktif/matikan di grup
+.autojadwalsholat kota <id|nama>      → atur kota (contoh: kota 1301 / kota bandung)
+.autojadwalsholat jadwal              → jadwal hari ini
+.autojadwalsholat audio on|off|<1-21> → atur audio adzan
+.autojadwalsholat test [subuh|dzuhur|ashar|maghrib|isya] → kirim contoh
+.autojadwalsholat sumber              → sumber data
+```
+
+Alias: `.autosholat`, `.jadwalsholat`, `.sholat`.
+
+### Sumber data
+
+- **Jadwal sholat:** `https://api.myquran.com/v2/sholat` (MyQuran) — data Bimas Islam Kementerian Agama RI.
+  - Daftar kota: `https://api.myquran.com/v2/sholat/kota/semua`
+  - Jadwal harian: `https://api.myquran.com/v2/sholat/jadwal/{cityId}/{year}/{month}/{day}`
+  - Dokumentasi alternatif EQuran.id: https://equran.id/apidev/shalat
+- **Audio adzan:** https://islamcan.com/audio/adhan/ — file `azan1.mp3` sampai `azan21.mp3`.
+- Zona waktu disesuaikan otomatis: WIB (`Asia/Jakarta`), WITA (`Asia/Makassar`), WIT (`Asia/Jayapura`).
+
+### Penyimpanan & penjadwalan
+
+- Pengaturan per grup: `db.data.groups[jid].settings.autoJadwalSholat` (`enabled`, `cityId`, `cityName`, `audio`, `audioIndex`, `lastSentKey`, `lastSentAt`).
+- Penjadwal berjalan setiap `config.autoJadwalSholat.tickSec` detik (default 20) dan mengirim bila sudah masuk waktu sholat dalam jendela `sendWindowMin` menit (default 5).
+- Pengiriman dedup memakai `lastSentKey = "YYYY-MM-DD:namaSholat"`.
+- Service: `src/lib/services/prayerTimes.js`
+- Plugin: `src/plugins/group/autojadwalsholat.js`
+- Catatan audio: audio diambil langsung dari IslamCan.com saat jadwal berbunyi. Untuk penggunaan komersial, baca halaman copyright sumber: https://islamcan.com/copyright.shtml
+
+---
+
+## Primbon Jawa
+
+Fitur `.primbon` mengambil data langsung dari **PRIMBON.COM** lalu menampilkannya kembali dalam format WhatsApp yang ringkas.
+
+### Perintah
+
+```text
+.primbon weton DD-MM-YYYY
+.primbon jodoh Nama1 DD-MM-YYYY | Nama2 DD-MM-YYYY
+.primbon mimpi <kata/cerita>
+.primbon nama <nama>
+```
+
+Alias: `.weton`, `.primbonjawa`.
+
+**Contoh:**
+```text
+.primbon weton 27-12-1998
+.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999
+.primbon mimpi ular masuk rumah
+.primbon nama Manzxy
+```
+
+### Sumber scraping
+
+- Weton: https://www.primbon.com/weton_jawa.htm
+- Ramalan jodoh: https://www.primbon.com/ramalan_jodoh.htm
+- Tafsir mimpi: https://www.primbon.com/tafsir_mimpi.htm
+- Arti nama: https://www.primbon.com/arti_nama.htm
+
+### Catatan teknis
+
+- Scraper: `src/lib/services/primbon.js` (POST/GET form, parsing HTML dengan `cheerio`)
+- Plugin: `src/plugins/tools/primbon.js`
+- Cache hasil: 10 menit (`config.primbon.cacheMinutes`), timeout default 20 detik.
+- Request ke Primbon.com diberi jeda sopan ±1,2 detik.
+- Hasil weton menampilkan: weton, neptu (Pancasuda, Saptawara & Pancawara, Kamarokam), watak, hari naas, arah rumah, batu/permata, pekerjaan, sifat bisnis, dan gambaran rejeki.
+- Hasil jodoh menampilkan 7 petung, skor bintang, persentase kecocokan, dan total skor.
+- Disclaimer budaya & hiburan sudah disertakan di setiap hasil.
+
+---
+
 ## Referensi Command Penting
 
 | Area | Contoh Command |
@@ -596,7 +698,8 @@ Command owner:
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
 | AI & Media | `.obrol`, `.wink`, `.typography`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
-| Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme` |
+| Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme`, `.autojadwalsholat` |
+| Primbon | `.primbon weton 27-12-1998`, `.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999`, `.primbon mimpi ular masuk rumah`, `.primbon nama Manzxy` |
 | Jadibot | `.jadibot`, `.listjadibot`, `.stopjadibot` |
 | Premium & Bayar | `.buyprem`, `.perpanjang`, `.batalbayar` |
 | Owner/Pengelolaan | `.setting`, `.self`, `.public`, `.reload`, `.listplug`, `.svplug`, `.github` |
@@ -616,6 +719,8 @@ IsseiMD/
 ├── .env                        # kredensial lokal (jangan di-commit)
 ├── assets/
 │   ├── banner.svg
+│   ├── issei-thumb.png
+│   ├── sholat.png
 │   └── fonts/
 ├── scripts/
 │   ├── dev.js                  # supervisor restart otomatis
@@ -648,6 +753,7 @@ IsseiMD/
 │   │   │   ├── gemini.js
 │   │   │   ├── wink.js
 │   │   │   ├── winkCli.mjs
+│   │   │   ├── primbon.js
 │   │   │   ├── typography/     # render.mjs, TYPO.xml, paper.jpg, audio.m4a
 │   │   │   ├── pinterest.js
 │   │   │   └── ...

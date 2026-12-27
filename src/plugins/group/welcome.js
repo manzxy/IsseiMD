@@ -6,6 +6,8 @@
  * gradient lembut, panel kaca, avatar melingkar, tanpa border tebal/hard shadow.
  * Event : 'group-participants.update' didaftarkan lewat `events`.
  */
+const fs = require('fs');
+const path = require('path');
 const config = require('../../config');
 const db = require('../../lib/data/database');
 const { button } = require('../../lib/wa/rich');
@@ -21,11 +23,62 @@ const MAX_TEXT = 1000;
 // Style bersama satu sumber palet & helper.
 const A = require('../../lib/core/aurora');
 const { FONT, loadCanvas, registerFonts, clean, fit, rounded, glass, glow } = A;
-const THEMES = { welcome: A.THEMES.cool, bye: A.THEMES.warm };
+const ISSEI_THUMB_PATH = path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
+let isseiThumbCache = null;
+
+const PALETTES = {
+    welcome: {
+        bg1: '#070B1F', bg2: '#17113D',
+        glow1: 'rgba(56,189,248,0.36)', glow2: 'rgba(244,114,182,0.26)', glow3: 'rgba(139,124,255,0.28)',
+        accent1: '#67E8F9', accent2: '#F0ABFC',
+        ring1: '#38BDF8', ring2: '#8B7CFF', ring3: '#F472B6',
+        text: '#FFFFFF', muted: 'rgba(226,232,240,0.68)',
+        line: 'rgba(255,255,255,0.14)', pill: 'rgba(56,189,248,0.12)', chip: 'rgba(255,255,255,0.085)',
+        status: 'NEW MEMBER'
+    },
+    bye: {
+        bg1: '#230B1D', bg2: '#3D1718',
+        glow1: 'rgba(251,146,60,0.34)', glow2: 'rgba(244,114,182,0.28)', glow3: 'rgba(252,211,77,0.18)',
+        accent1: '#FCD34D', accent2: '#FDA4AF',
+        ring1: '#FCD34D', ring2: '#FB7185', ring3: '#FDBA74',
+        text: '#FFFFFF', muted: 'rgba(255,241,230,0.68)',
+        line: 'rgba(255,255,255,0.14)', pill: 'rgba(252,211,77,0.12)', chip: 'rgba(255,255,255,0.085)',
+        status: 'MEMBER LEFT'
+    }
+};
+
+async function drawIsseiThumb(ctx, L, x, y, size, radius, alpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    rounded(ctx, x, y, size, size, radius);
+    ctx.clip();
+    let drawn = false;
+    try {
+        if (!isseiThumbCache && fs.existsSync(ISSEI_THUMB_PATH)) isseiThumbCache = await L.loadImage(ISSEI_THUMB_PATH);
+        if (isseiThumbCache) {
+            ctx.drawImage(isseiThumbCache, x, y, size, size);
+            drawn = true;
+        }
+    } catch { drawn = false; }
+    if (!drawn) {
+        const g = ctx.createLinearGradient(x, y, x + size, y + size);
+        g.addColorStop(0, '#38BDF8');
+        g.addColorStop(0.5, '#8B7CFF');
+        g.addColorStop(1, '#F472B6');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, size, size);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `900 ${Math.round(size * 0.28)}px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ISSEI', x + size / 2, y + size / 2);
+    }
+    ctx.restore();
+}
 
 /**
  * Gambar WELCOME / GOODBYE — AURORA GLASS.
- * Gradient lembut, panel kaca transparan, avatar melingkar, tipografi ringan.
+ * Background Issei thumbnail, panel kaca transparan, avatar melingkar, tipografi ringan.
  */
 async function render(o) {
     const L = loadCanvas();
@@ -34,33 +87,65 @@ async function render(o) {
 
     const W = 1000, H = 460;
     const isW = o.type !== 'bye';
-    const T = isW ? THEMES.welcome : THEMES.bye;
+    const T = isW ? PALETTES.welcome : PALETTES.bye;
     const canvas = L.createCanvas(W, H);
     const ctx = canvas.getContext('2d');
 
-    /* 1. Latar gradient + aura cahaya */
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, T.bg1);
     bg.addColorStop(1, T.bg2);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    glow(ctx, 880, 60, 320, T.glow1);
-    glow(ctx, 120, 430, 340, T.glow2);
-    glow(ctx, 560, 230, 260, isW ? 'rgba(14,165,233,0.16)' : 'rgba(251,113,133,0.14)');
+    glow(ctx, W - 90, 46, 350, T.glow1);
+    glow(ctx, 70, H - 30, 360, T.glow2);
+    glow(ctx, 440, 220, 280, T.glow3);
 
-    /* 2. Panel kaca utama */
-    glass(ctx, 46, 44, 908, 372, 30);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    for (let i = -H; i < W; i += 52) {
+        ctx.beginPath();
+        ctx.moveTo(i, H);
+        ctx.lineTo(i + H, 0);
+        ctx.stroke();
+    }
+    ctx.restore();
 
-    /* 3. Avatar melingkar dengan cincin gradient */
-    const ax = 190, ay = 230, ar = 104;
+    ctx.save();
+    ctx.translate(W - 250, H / 2 + 14);
+    ctx.rotate(-0.14);
+    await drawIsseiThumb(ctx, L, -200, -200, 400, 92, 0.16);
+    ctx.restore();
+
+    glass(ctx, 38, 38, 924, 384, 32, 'rgba(255,255,255,0.065)', T);
+
+    ctx.save();
+    ctx.shadowColor = isW ? 'rgba(139,124,255,0.55)' : 'rgba(251,113,133,0.45)';
+    ctx.shadowBlur = 30;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    rounded(ctx, 784, 86, 138, 138, 34);
+    ctx.fill();
+    ctx.restore();
+    await drawIsseiThumb(ctx, L, 784, 86, 138, 34, 0.97);
+
+    const ax = 164, ay = 224, ar = 92;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(ax, ay, ar + 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
     ctx.save();
     ctx.shadowColor = isW ? 'rgba(103,232,249,0.45)' : 'rgba(252,211,77,0.42)';
     ctx.shadowBlur = 34;
     const ring = ctx.createLinearGradient(ax - ar, ay - ar, ax + ar, ay + ar);
     ring.addColorStop(0, T.ring1);
-    ring.addColorStop(1, T.ring2);
+    ring.addColorStop(0.55, T.ring2);
+    ring.addColorStop(1, T.ring3);
     ctx.strokeStyle = ring;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.arc(ax, ay, ar + 4, 0, Math.PI * 2);
     ctx.stroke();
@@ -89,103 +174,92 @@ async function render(o) {
         ctx.fillStyle = 'rgba(15,23,42,0.72)';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `700 118px ${FONT}`;
+        ctx.font = `700 104px ${FONT}`;
         ctx.fillText((clean(o.username)[0] || '#').toUpperCase(), ax, ay + 6);
     }
     ctx.restore();
 
-    /* Titik kehadiran kecil di avatar */
     ctx.beginPath();
-    ctx.arc(ax + ar - 30, ay + ar - 30, 12, 0, Math.PI * 2);
+    ctx.arc(ax + ar * 0.72, ay + ar * 0.72, 14, 0, Math.PI * 2);
     ctx.fillStyle = isW ? '#4ADE80' : '#FBBF24';
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = T.bg2;
     ctx.stroke();
 
-    /* 4. Tipografi */
-    const tx = 340;
-    const maxW = W - tx - 78;
+    const tx = 292;
+    const nameMaxW = 470;
 
-    // Pill status
-    ctx.font = `700 15px ${FONT}`;
+    ctx.font = `700 14px ${FONT}`;
     const pillW = ctx.measureText(T.status).width + 46;
     ctx.fillStyle = T.pill;
-    rounded(ctx, tx, 108, pillW, 38, 19);
+    rounded(ctx, tx, 88, pillW, 36, 18);
     ctx.fill();
     ctx.strokeStyle = T.line;
     ctx.lineWidth = 1;
-    rounded(ctx, tx, 108, pillW, 38, 19);
+    rounded(ctx, tx, 88, pillW, 36, 18);
     ctx.stroke();
     ctx.fillStyle = T.accent1;
     ctx.beginPath();
-    ctx.arc(tx + 20, 127, 5, 0, Math.PI * 2);
+    ctx.arc(tx + 19, 106, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = T.text;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(T.status, tx + 34, 128);
+    ctx.fillText(T.status, tx + 33, 107);
 
-    // Nama
     const name = clean(o.username) || `+${o.number}`;
-    const nf = fit(ctx, name, maxW, 62, '700', 30);
+    const nf = fit(ctx, name, nameMaxW, 58, '700', 26);
     ctx.font = `700 ${nf.size}px ${FONT}`;
     ctx.fillStyle = T.text;
     ctx.textBaseline = 'top';
-    ctx.fillText(nf.text, tx, 166);
+    ctx.fillText(nf.text, tx, 144);
 
-    // Garis pemisah halus
-    ctx.strokeStyle = T.line;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(tx, 252);
-    ctx.lineTo(W - 78, 252);
-    ctx.stroke();
+    const dg = ctx.createLinearGradient(tx, 0, W - 78, 0);
+    dg.addColorStop(0, 'rgba(255,255,255,0.24)');
+    dg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = dg;
+    ctx.fillRect(tx, 232, W - 78 - tx, 1);
 
-    // Label grup
     ctx.font = `600 14px ${FONT}`;
     ctx.fillStyle = T.muted;
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(isW ? 'BERGABUNG DI' : 'MENINGGALKAN', tx, 290);
+    ctx.fillText(isW ? 'BERGABUNG DI' : 'MENINGGALKAN', tx, 270);
 
-    // Nama grup + garis aksen
     const grp = clean(o.groupName) || 'Group';
-    const gf = fit(ctx, grp, maxW, 32, '600', 18);
+    const gf = fit(ctx, grp, W - tx - 78, 32, '600', 18);
     ctx.font = `600 ${gf.size}px ${FONT}`;
     ctx.fillStyle = T.text;
-    ctx.fillText(gf.text, tx, 334);
-    const uw = Math.max(80, Math.min(ctx.measureText(gf.text).width, 280));
+    ctx.fillText(gf.text, tx, 312);
+    const uw = Math.max(80, Math.min(ctx.measureText(gf.text).width * 0.55, 280));
     const ug = ctx.createLinearGradient(tx, 0, tx + uw, 0);
     ug.addColorStop(0, T.accent1);
     ug.addColorStop(1, T.accent2);
     ctx.fillStyle = ug;
-    rounded(ctx, tx, 346, uw, 3, 2);
+    rounded(ctx, tx, 326, uw, 3, 2);
     ctx.fill();
 
-    // Chip jumlah member
     const countTxt = isW ? `MEMBER KE-${o.memberCount}` : `SISA ${o.memberCount} MEMBER`;
-    ctx.font = `600 15px ${FONT}`;
+    ctx.font = `600 14px ${FONT}`;
     const cw = ctx.measureText(countTxt).width + 38;
     ctx.fillStyle = T.chip;
-    rounded(ctx, tx, 374, cw, 34, 17);
+    rounded(ctx, tx, 352, cw, 36, 18);
     ctx.fill();
     ctx.strokeStyle = T.line;
     ctx.lineWidth = 1;
-    rounded(ctx, tx, 374, cw, 34, 17);
+    rounded(ctx, tx, 352, cw, 36, 18);
     ctx.stroke();
     ctx.fillStyle = T.accent2;
     ctx.textBaseline = 'middle';
-    ctx.fillText(countTxt, tx + 19, 392);
+    ctx.fillText(countTxt, tx + 19, 371);
 
-    // Brand & waktu
     const brand = `${o.brand || config.botName}  •  ${o.time || ''}`.toUpperCase();
-    ctx.font = `500 13px ${FONT}`;
+    ctx.font = `600 12px ${FONT}`;
     ctx.fillStyle = T.muted;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(brand, W - 78, 392);
+    ctx.fillText(brand, W - 78, 402);
 
-    // Garis tepi halus
     ctx.strokeStyle = 'rgba(255,255,255,0.10)';
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
@@ -291,7 +365,7 @@ module.exports = {
     name: 'Welcome & Bye',
     command: ['welcome', 'bye', 'setwelcome', 'setbye', 'testwelcome', 'testbye'],
     category: 'group',
-    description: 'Atur sambutan member baru & perpisahan dengan gambar Aurora Glass',
+    description: 'Atur sambutan member baru & perpisahan dengan gambar Aurora Glass & thumbnail Issei',
     usage: '.welcome [on|off]',
     group: true,
     admin: true,
@@ -345,7 +419,7 @@ module.exports = {
         ];
         await sock.sendUniversalButton(from, {
             title: '🖼️ WELCOME & BYE (AURORA GLASS)',
-            body: `*Grup:* ${ctx.groupName}\n\n*Welcome:* ${state(s.welcome)}\n_${truncate(s.welcomeText, 90)}_\n\n*Bye:* ${state(s.bye)}\n_${truncate(s.byeText, 90)}_\n\nGambar dibuat otomatis dengan gaya aurora glass yang elegan.${loadCanvas() ? '' : '\n⚠️ Modul canvas belum terpasang → teks saja.'}`,
+            body: `*Grup:* ${ctx.groupName}\n\n*Welcome:* ${state(s.welcome)}\n_${truncate(s.welcomeText, 90)}_\n\n*Bye:* ${state(s.bye)}\n_${truncate(s.byeText, 90)}_\n\nGambar dibuat otomatis dengan gaya Aurora Glass dan latar thumbnail Issei.${loadCanvas() ? '' : '\n⚠️ Modul canvas belum terpasang → teks saja.'}`,
             footer: config.footerText
         }, [button.list('⚙️ Pengaturan', [{ title: 'Pengaturan Sambutan', rows }]), button.quick('🖼️ Tes Welcome', `${prefix}testwelcome`)], m);
     },
