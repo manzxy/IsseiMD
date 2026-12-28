@@ -3,161 +3,211 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>IsseiMD — Bot WhatsApp Multi Device</title>
-<meta name="description" content="Bot WhatsApp multi device dengan panel web XOS: jadibot instan, topup saldo, premium, dan monitor realtime. Ratusan perintah siap pakai.">
-<meta name="theme-color" content="#080b18">
-<meta property="og:title" content="IsseiMD — Bot WhatsApp Multi Device">
-<meta property="og:description" content="Jadibot instan dan panel web realtime. Bayar QRIS, aktif otomatis.">
+<title>IsseiMD — Jadibot Panel</title>
+<meta name="description" content="IsseiMD: jadibot panel untuk bot WhatsApp multi device — kelola bot, plugin, saldo, dan aktivitas dari satu panel.">
+<meta name="theme-color" content="#fff5f3">
+<meta property="og:title" content="IsseiMD — Jadibot Panel">
+<meta property="og:description" content="Power Your WhatsApp Bot With IsseiMD.">
 <meta property="og:type" content="website">
-<link rel="manifest" href="/panel/manifest.webmanifest?v=9.0.0">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%238b7cff'/><text y='72' x='50' font-size='60' text-anchor='middle' font-family='monospace' font-weight='bold' fill='white'>I</text></svg>">
+<link rel="manifest" href="/panel/manifest.webmanifest?v=10.0.0">
+<link rel="icon" href="/panel/icon.svg">
 <link rel="preload" href="/panel/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/panel/css/xos-site.css?v=2">
-<link rel="stylesheet" href="/panel/css/issei.css?v=1">
-<link rel="stylesheet" href="/panel/css/liquid-glass.css?v=1">
+<link rel="stylesheet" href="/panel/css/v2-core.css">
+<link rel="stylesheet" href="/panel/css/v2-site.css">
 </head>
-<body>
-<div class="wrap">
+<body class="site-body">
 
-    <header>
-        <div class="brand">
-            <div class="logo-box">I</div>
-            <span>ISSEI<b>MD</b></span>
-        </div>
-        <nav>
-            <a class="plain" href="#fitur">Fitur</a>
-            <a class="plain" href="#harga">Harga</a>
-            <a class="plain" href="#faq">FAQ</a>
-            <a class="plain" href="/docs">Docs</a>
-            <a class="primary" href="/dashboard">BUKA PANEL →</a>
+<header class="site-header">
+    <div class="site-wrap header-inner">
+        <a class="brand" href="/" aria-label="IsseiMD">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg></span>
+            <span class="brand-name">Issei<em>MD</em></span>
+        </a>
+        <nav class="site-nav" aria-label="Navigasi utama">
+            <a href="/">Home</a>
+            <a href="#fitur">Fitur</a>
+            <a href="#harga">Paket</a>
+            <a href="#faq">About</a>
+            <a href="/docs">Docs API</a>
         </nav>
-    </header>
+        <a class="btn btn-primary btn-sm header-cta" href="/dashboard">Login</a>
+    </div>
+</header>
 
+<main>
     <section class="hero">
-        <h1>Bot WhatsApp <em>multi device</em>,<br>dikelola dari browser.</h1>
-        <p>Bikin bot sendiri untuk nomormu dalam hitungan menit. Kode pairing tampil di layar, pembayaran QRIS, status bot dipantau realtime — tanpa perlu install apa pun.</p>
-        <div class="cta">
-            <a class="primary" href="/dashboard">MASUK KE PANEL →</a>
-            <a class="ghost" href="#harga">LIHAT HARGA</a>
-        </div>
-        <!--STATS-->
-    </section>
-
-    <section class="preview">
-        <div class="preview-frame">
-            <div class="preview-bar">
-                <span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span>
-                <span class="preview-url">panel · dashboard</span>
-            </div>
-            <div class="preview-body">
-                <div class="preview-side">
-                    <i class="on"></i><i></i><i></i><i></i><i></i><i></i>
+        <div class="site-wrap hero-grid">
+            <div class="hero-copy">
+                <span class="eyebrow"><span class="pulse-dot"></span> IsseiMD · Jadibot Panel</span>
+                <h1>Power Your <span class="highlight">WhatsApp Bot</span> With IsseiMD</h1>
+                <p class="hero-lead">Kelola jadibot, plugin, saldo, dan aktivitas bot dalam satu panel. Semua akses tersedia dari browser — cepat, lengkap, dan siap dipakai.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-lg" href="/dashboard">Masuk ke Panel →</a>
+                    <a class="btn btn-lg" href="#harga">Lihat Paket</a>
                 </div>
-                <div class="preview-main">
-                    <div class="preview-kpis">
-                        <div class="preview-kpi"><b>Live</b><span>Status bot</span></div>
-                        <div class="preview-kpi"><b>QRIS</b><span>Pembayaran</span></div>
-                        <div class="preview-kpi"><b>24/7</b><span>Uptime</span></div>
+                <!--STATS-->
+            </div>
+
+            <div class="hero-visual">
+                <div class="hero-art">
+                    <img src="/panel/img/issei-hero.jpg" width="912" height="374" alt="Ilustrasi karakter IsseiMD">
+                    <div class="hero-art-caption">
+                        <span class="brand-mark small" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg></span>
+                        <span><b>IsseiMD</b><small>Jadibot Panel • Power Your WhatsApp Bot</small></span>
                     </div>
-                    <div class="preview-chart">
-                        <i style="height:34%"></i><i style="height:52%"></i><i style="height:41%"></i>
-                        <i style="height:68%"></i><i style="height:57%"></i><i style="height:79%"></i>
-                        <i style="height:63%"></i><i style="height:88%"></i><i style="height:72%"></i>
-                        <i style="height:95%"></i><i style="height:81%"></i><i style="height:100%"></i>
-                    </div>
+                </div>
+                <div class="badge-showcase" aria-label="Badge member">
+                    <span class="member-badge owner"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg> Owner</span>
+                    <span class="member-badge premium"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg> Premium</span>
+                    <span class="member-badge vip"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg> VIP</span>
+                    <span class="member-badge ultra"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg> Ultra</span>
                 </div>
             </div>
         </div>
-        <p class="preview-note">Tampilan panel: monitor realtime, katalog command, dan laporan pendapatan.</p>
     </section>
 
-    <section id="fitur">
-        <div class="sec-head">
-            <h2>Yang bisa kamu lakukan</h2>
-            <p>Semua dari satu panel web — tidak perlu command manual.</p>
-        </div>
-        <div class="feats">
-            <div class="feat"><div class="ico">🚀</div><h3>Jadibot instan</h3><p>Aktifkan bot untuk nomormu sendiri. Kode pairing muncul langsung di panel, tanpa menunggu pesan dari bot.</p></div>
-            <div class="feat"><div class="ico">⌨️</div><h3>Katalog command</h3><p>Semua perintah bot bisa dicari dan difilter per kategori, lengkap dengan status premium/owner/admin.<span class="tag">BARU</span></p></div>
-            <div class="feat"><div class="ico">💰</div><h3>Topup &amp; premium</h3><p>Bayar via QRIS — saldo masuk otomatis setelah pembayaran terverifikasi.</p></div>
-            <div class="feat"><div class="ico">📊</div><h3>Monitor realtime</h3><p>Status, uptime, dan masa aktif semua bot tampil live. Peringatan muncul sebelum masa aktif habis.</p></div>
-            <div class="feat"><div class="ico">🔐</div><h3>Login aman</h3><p>Email + password dengan OTP WhatsApp, 2FA authenticator, atau sekali klik lewat Google/GitHub.</p></div>
-            <div class="feat"><div class="ico">🎮</div><h3>Game &amp; hadiah</h3><p>Bukan sekadar bot utilitas — ada game, koin, dan hadiah harian untuk grupmu.</p></div>
-            <div class="feat"><div class="ico">🧩</div><h3>Plugin lengkap</h3><p>Downloader, AI, tools grup, sticker, dan ratusan perintah siap pakai.</p></div>
+    <section class="section" id="fitur">
+        <div class="site-wrap">
+            <div class="section-head">
+                <span class="kicker">Fitur</span>
+                <h2>Semua kebutuhan bot dalam satu panel.</h2>
+                <p>IsseiMD menggabungkan jadibot, pembayaran, monitoring, dan katalog command dalam antarmuka yang cepat dan konsisten.</p>
+            </div>
+            <div class="feature-grid">
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3.5"/><path d="M12 4v4M8.5 13.5h.01M15.5 13.5h.01M8.5 17h7"/></svg></div>
+                    <h3>Jadibot Instan</h3>
+                    <p>Aktifkan bot untuk nomormu sendiri. Kode pairing muncul langsung di panel, tidak perlu menunggu pesan dari bot.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.8"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></div>
+                    <h3>Plugin &amp; Command</h3>
+                    <p>Katalog command lengkap dengan pencarian, filter kategori, status premium/owner/admin, dan alias.</p>
+                    <span class="feature-tag">LENGKAP</span>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17M15.8 14h1.2"/></svg></div>
+                    <h3>Topup &amp; Premium</h3>
+                    <p>Bayar via QRIS atau saldo. Sistem memverifikasi pembayaran dan mengaktifkan layanan otomatis tanpa konfirmasi manual.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5h16M7 16v-5M12 16V7M17 16v-8"/></svg></div>
+                    <h3>Monitor &amp; Analytics</h3>
+                    <p>Status, uptime, kesehatan bot, dan aktivitas pesan tampil live dengan peringatan sebelum masa aktif habis.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.2"/><path d="M8.5 10V7.8a3.5 3.5 0 0 1 7 0V10M12 14v2.5"/></svg></div>
+                    <h3>Keamanan Akun</h3>
+                    <p>Email dan password dengan OTP WhatsApp, 2FA authenticator, passkey, atau login Google/GitHub.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 13.9 9l5.9 1.9-5.9 1.9L12 18.7l-1.9-5.9L4.2 10.9 10.1 9z"/><path d="m19 3 .5 1.5L21 5l-1.5.5L19 7l-.5-1.5L17 5l1.5-.5z"/></svg></div>
+                    <h3>Fitur Lengkap</h3>
+                    <p>Downloader, AI, tools grup, sticker, game, dan ratusan perintah lain siap pakai dalam satu katalog.</p>
+                </article>
+            </div>
         </div>
     </section>
 
-    <section>
-        <div class="sec-head">
-            <h2>Mulai dalam tiga langkah</h2>
-            <p>Dari daftar sampai bot jalan, semuanya di browser.</p>
-        </div>
-        <div class="steps">
-            <div class="step"><b class="num">1</b><h3>Daftar &amp; verifikasi</h3><p>Buat akun, verifikasi nomor WhatsApp lewat kode OTP. Selesai dalam satu menit.</p></div>
-            <div class="step"><b class="num">2</b><h3>Pilih paket</h3><p>Pilih paket durasi jadibot yang cocok untuk nomormu.</p></div>
-            <div class="step"><b class="num">3</b><h3>Bayar &amp; aktif</h3><p>Scan QRIS. Sistem memverifikasi pembayaran lalu mengaktifkan layanan otomatis.</p></div>
+    <section class="section">
+        <div class="site-wrap">
+            <div class="section-head">
+                <span class="kicker">Alur</span>
+                <h2>Mulai dalam tiga langkah.</h2>
+                <p>Dari daftar sampai bot jalan, semuanya bisa dilakukan dari browser.</p>
+            </div>
+            <div class="step-grid">
+                <div class="step-card">
+                    <span class="step-num">01</span>
+                    <h3>Daftar &amp; verifikasi</h3>
+                    <p>Buat akun, verifikasi nomor WhatsApp lewat kode OTP. Selesai dalam satu menit.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">02</span>
+                    <h3>Pilih paket</h3>
+                    <p>Pilih paket durasi jadibot yang cocok untuk nomormu — pakai saldo atau QRIS.</p>
+                </div>
+                <div class="step-card">
+                    <span class="step-num">03</span>
+                    <h3>Bayar &amp; aktif</h3>
+                    <p>Scan QRIS. Sistem memverifikasi pembayaran lalu mengaktifkan layanan otomatis.</p>
+                </div>
+            </div>
         </div>
     </section>
 
-    <section class="prices" id="harga">
-        <div class="sec-head">
-            <h2>Harga</h2>
-            <p>Harga langsung dari pengaturan owner — aktif instan lewat panel.</p>
-        </div>
-        <div class="price-grid">
-            <div class="price-col">
-                <h3>Jadibot · nomor sendiri</h3>
+    <section class="section" id="harga">
+        <div class="site-wrap">
+            <div class="section-head">
+                <span class="kicker">Paket</span>
+                <h2>Harga jelas, aktif instan.</h2>
+                <p>Harga langsung dari pengaturan owner — aktif otomatis setelah pembayaran terverifikasi.</p>
+            </div>
+            <div class="price-board">
                 <!--HARGA-->
             </div>
         </div>
     </section>
 
-    <section id="faq">
-        <div class="sec-head">
-            <h2>Pertanyaan yang sering muncul</h2>
-        </div>
-        <div class="faq">
-            <details>
-                <summary>Bagaimana cara bayarnya?</summary>
-                <p>Semua pembayaran lewat QRIS. Setelah kamu scan dan bayar, sistem mengecek status secara berkala dan mengaktifkan layanan otomatis — biasanya dalam hitungan detik sampai satu menit. Tidak perlu konfirmasi manual ke owner.</p>
-            </details>
-            <details>
-                <summary>Apakah bot harus jadi admin grup?</summary>
-                <p>Untuk fitur grup seperti welcome, anti-link, dan moderasi, ya — jadikan bot admin. Fitur dasar tetap jalan tanpa admin, tapi sebagian perintah akan menolak dieksekusi.</p>
-            </details>
-            <details>
-                <summary>Masa aktif habis, apa yang terjadi?</summary>
-                <p>Panel menampilkan peringatan beberapa hari sebelum habis. Kalau tidak diperpanjang, bot berhenti melayani. Kamu bisa perpanjang kapan saja dari panel.</p>
-            </details>
-            <details>
-                <summary>Ada dokumentasi API?</summary>
-                <p>Ada. Endpoint API v1, webhook, dan widget embed dijelaskan di <a href="/docs">halaman dokumentasi</a>. Status layanan bisa dicek di <a href="/health">/health</a>.</p>
-            </details>
-            <details>
-                <summary>Bisa dipakai di HP?</summary>
-                <p>Bisa. Panel ini web app — buka di browser HP dan tambahkan ke Home Screen supaya terasa seperti aplikasi biasa.</p>
-            </details>
-        </div>
-    </section>
-
-    <section class="final">
-        <h2>Siap punya bot sendiri?</h2>
-        <p>Daftar gratis, bayar hanya saat kamu butuh layanannya.</p>
-        <div class="cta">
-            <a class="primary" href="/dashboard">MULAI SEKARANG →</a>
-            <a class="ghost" href="/docs">BACA DOKUMENTASI</a>
+    <section class="section" id="faq">
+        <div class="site-wrap">
+            <div class="section-head">
+                <span class="kicker">About</span>
+                <h2>Pertanyaan yang sering muncul.</h2>
+            </div>
+            <div class="faq">
+                <details open>
+                    <summary>Bagaimana cara bayarnya?</summary>
+                    <p>Semua pembayaran lewat QRIS. Setelah kamu scan dan bayar, sistem mengecek status secara berkala dan mengaktifkan layanan otomatis — biasanya dalam hitungan detik hingga satu menit. Tidak perlu konfirmasi manual ke owner.</p>
+                </details>
+                <details>
+                    <summary>Apakah bot harus jadi admin grup?</summary>
+                    <p>Untuk fitur grup seperti welcome, anti-link, dan moderasi, ya — jadikan bot admin. Fitur dasar tetap jalan tanpa admin, tetapi sebagian perintah akan menolak dieksekusi.</p>
+                </details>
+                <details>
+                    <summary>Masa aktif habis, apa yang terjadi?</summary>
+                    <p>Panel menampilkan peringatan beberapa hari sebelum habis. Jika tidak diperpanjang, bot berhenti melayani. Kamu bisa memperpanjang kapan saja dari panel.</p>
+                </details>
+                <details>
+                    <summary>Ada dokumentasi API?</summary>
+                    <p>Ada. Endpoint API v1, webhook, dan widget embed dijelaskan di <a href="/docs">halaman dokumentasi</a>. Status layanan bisa dicek di <a href="/health">/health</a>.</p>
+                </details>
+                <details>
+                    <summary>Bisa dipakai di HP?</summary>
+                    <p>Bisa. Panel ini web app — buka di browser HP dan tambahkan ke Home Screen supaya terasa seperti aplikasi biasa.</p>
+                </details>
+            </div>
         </div>
     </section>
 
-    <footer>
-        <div class="links">
+    <section class="section">
+        <div class="site-wrap">
+            <div class="final-cta">
+                <div>
+                    <span class="kicker">IsseiMD</span>
+                    <h2>More Powerful, More Features, More Fun.</h2>
+                    <p>Daftar gratis, bayar hanya saat kamu membutuhkan layanannya.</p>
+                </div>
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-lg" href="/dashboard">Mulai Sekarang →</a>
+                    <a class="btn btn-lg" href="/docs">Dokumentasi API</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="site-wrap footer-inner">
+        <div class="footer-links">
             <a href="/dashboard">Panel</a>
-            <a href="/docs">Dokumentasi</a>
-            <a href="/health">Status layanan</a>
+            <a href="/docs">Docs API</a>
+            <a href="/status">Status Layanan</a>
+            <a href="/health">Health</a>
         </div>
-        © IsseiMD · Bot WhatsApp multi device
-    </footer>
+        <div class="footer-copy">© IsseiMD · Jadibot Panel · Power Your WhatsApp Bot With IsseiMD</div>
+    </div>
+</footer>
 
-</div>
 </body>
 </html>

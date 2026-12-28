@@ -151,7 +151,7 @@
   function sScore(){ tone(880,1320,.1,'sine',.05); }
   function sHit(){ tone(220,55,.35,'sawtooth',.075); }
   function updateSoundBtn(){
-    soundBtn.innerHTML = muted ? '&#128263; BISU' : '&#128266; SUARA';
+    soundBtn.textContent = muted ? 'BISU' : 'SUARA';
     soundBtn.style.color = muted ? 'var(--muted)' : 'var(--text)';
   }
   updateSoundBtn();
@@ -163,7 +163,7 @@
         + '<p><kbd>&uarr;</kbd> lompat &middot; <kbd>&darr;</kbd> jongkok &middot; hindari rintangan</p>';
     }
     if(mode === 'over'){
-      return '<h2 style="color:#f87171">GAME OVER</h2>'
+      return '<h2 style="color:#ff6a45">GAME OVER</h2>'
         + '<p class="big">SKOR ' + pad(score) + '</p>'
         + '<p>TERBAIK ' + pad(best) + '</p>'
         + '<p class="blink" style="margin-top:10px">TEKAN <kbd>SPACE</kbd> UNTUK ULANG</p>';

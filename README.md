@@ -12,7 +12,7 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-126%20file%20%C2%B7%20422%20command-FF5DA2)
+![Plugins](https://img.shields.io/badge/plugins-127%20file%20%C2%B7%20426%20command-FF5DA2)
 ![Panel](https://img.shields.io/badge/panel-liquid%20glass-3D8BFF)
 
 </div>
@@ -56,7 +56,7 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 126 file • 422 command
+- **Plugin:** 127 file • 426 command
 - **Kategori:** 15
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
@@ -95,6 +95,7 @@ Kondisi saat ini:
 - **Primbon Jawa:** cek weton, ramalan jodoh, tafsir mimpi, dan arti nama dengan scraping data dari Primbon.com.
 - **Brat Sticker:** buat stiker WebP bertema cover BRAT dari teks lewat `.brat` / `.brats`, default latar putih dan warna bisa diatur.
 - **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
+- **Lyric Video (Kinetic):** buat video lirik animasi kinetic typography ala referensi lewat `.lyricvideo` — kata muncul satu per satu, font bervariasi, intro album cover, warna aksen custom.
 
 ---
 
@@ -123,11 +124,12 @@ Kondisi saat ini:
 - Menambahkan fitur **Primbon Jawa** (`.primbon`) untuk weton, ramalan jodoh, tafsir mimpi, dan arti nama dari Primbon.com.
 - Menambahkan fitur **Brat Sticker** (`.brat` / `.brats`) untuk membuat stiker WebP teks gaya cover BRAT, default putih dengan warna custom.
 - Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
+- Menambahkan fitur **Lyric Video (Kinetic)** (`.lyricvideo`) untuk membuat video lirik animasi kinetic typography dengan album cover intro, kata per kata, dan warna aksen custom.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
 - Mata uang diseragamkan ke **Rupiah (Rp)** di profil, menu, roleplay, dan game.
-- Panel web di-redesign **Liquid Glass** lewat lapisan `liquid-glass.css`: tipografi Plus Jakarta Sans (self-hosted), kaca transparan dengan sheen/refraksi, tombol & input kaca, sidebar/topbar/bottom-nav kaca, dukungan penuh tema terang/gelap/XOS/Cyber Neon, halaman landing/docs/status/offline, serta fallback reduced-transparency & reduced-motion.
+- Panel web di-redesign total dengan sistem desain baru `v2-core.css`, `v2-site.css`, dan `v2-panel.css`: tipografi Plus Jakarta Sans, tampilan editorial terang/gelap, ikon SVG outline, landing/docs/status/offline baru, serta panel yang responsif dan ringan di mobile.
 - `npm run check` sekarang memeriksa semua file `.js` dan `.mjs` di `src/` dan `scripts/`.
 - README dirombak mengikuti kondisi terbaru.
 
@@ -619,7 +621,24 @@ Contoh lirik multi-baris / LRC:
 [00:26.59] sepertimu yang kucari
 ```
 
+**Potong durasi (opsional):**
+```text
+.bratvideo --start 00:09 --end 00:31 Hindia Evaluasi
+.bratvideo Hindia Evaluasi 00:09 00:31
+.bratvideo Hindia Evaluasi --start 00:09
+.bratvideo Hindia Evaluasi --end 00:31
+.bratvideo 00.09 00.31 Hindia Evaluasi
+```
+
+- Format waktu: `00:09`, `00.09`, `1:02`, `01:02:03`, atau detik langsung `9` / `9.5`.
+- Jika hanya `--start`, video berjalan dari waktu itu sampai habis (atau batas maksimal).
+- Jika hanya `--end`, video diambil dari awal sampai waktu itu.
+- Untuk lirik LRC, timestamp absolut lagu otomatis digeser relatif ke awal potongan sehingga lirik tetap sinkron.
+- Untuk lirik teks biasa tanpa timestamp, baris lirik dibagi rata sepanjang durasi potongan.
+- Caption hasil menampilkan `✂️ Potongan: 0:09 – 0:31`.
+
 **Opsi:**
+- `--start <waktu>` / `--end <waktu>` — potong durasi video (contoh `--start 00:09 --end 00:31`)
 - `--color <warna>` — warna latar (default putih `#FFFFFF`)
 - `--text <warna>` — warna teks (default otomatis menyesuaikan kontras)
 - `--offset <detik>` — geser waktu lirik (contoh `--offset 0.5` atau `--offset -0.5`)
@@ -641,6 +660,60 @@ Contoh lirik multi-baris / LRC:
 - File sementara dihapus otomatis setelah render.
 - Service: `src/lib/services/bratVideo.js`
 - Plugin: `src/plugins/tools/bratvideo.js`
+
+### Lyric Video (Kinetic Typography)
+
+Fitur `.lyricvideo` membuat video lirik bergaya kinetic typography: kata muncul satu per satu dengan animasi scale/slide/rotate, font bervariasi, warna aksen, background terang/gelap bergantian, dan intro album cover bergaya referensi.
+
+**Mode otomatis — lagu & lirik dicari sendiri:**
+```text
+.lyricvideo Hindia Evaluasi
+.lyricvideo https://www.youtube.com/watch?v=...
+.lyricvideo Hindia Evaluasi --start 00:09 --end 00:31
+.lyricvideo Hindia Evaluasi --color pink
+```
+
+**Mode manual — audio sendiri + lirik:**
+```text
+Reply audio lagu, lalu ketik:
+.lyricvideo <lirik>
+
+Atau kirim dokumen audio dengan caption:
+.lyricvideo <lirik>
+
+Lirik LRC bertimestamp juga didukung:
+[00:12.50] baris lirik pertama
+[00:16.20] baris lirik kedua
+```
+
+**Potong durasi (opsional):**
+```text
+.lyricvideo --start 00:09 --end 00:31 Hindia Evaluasi
+.lyricvideo Hindia Evaluasi 00:09 00:31
+.lyricvideo Hindia Evaluasi 00.09 00.31
+.lyricvideo Hindia Evaluasi --start 00:09
+.lyricvideo Hindia Evaluasi --end 00:31
+```
+
+**Opsi lain:**
+- `--color <warna>` / `--accent <warna>` / `-c` — warna aksen (default crimson `#B3203A`); bisa hex atau nama warna.
+- `--offset <detik>` — geser waktu lirik (mis. `0.5` / `-0.5`).
+- `--doc` — kirim hasil sebagai dokumen MP4.
+
+**Detail proses:**
+- Sumber lagu otomatis memakai `resolveSong()` dari `bratVideo.js`: pencarian `yt-search`, audio `yt-dlp` → `y2down.cc` → `ytmp4.si` → `flvto.world` dengan retry.
+- Sumber lirik otomatis memakai `fetchLyrics()` dari `bratVideo.js`: LRCLIB (`https://lrclib.net/api/search`), memprioritaskan `syncedLyrics` yang durasinya cocok.
+- Album cover intro diambil dari thumbnail YouTube lagu (fallback cover BRAT bertuliskan judul lagu). Scene intro menampilkan cover ala polaroid, piringan hitam (vinyl) berputar, marquee judul bergerak, garis zigzag, dan sparkle dekoratif.
+- Setiap baris lirik dibagi menjadi kata-kata; waktu kemunculan kata memakai bobot suku kata dan durasi baris (maks. 6 detik per baris).
+- Efek kinetic: kata masuk dengan fly-in + scale overshoot + rotasi, kata aktif membesar dan memudar ke ukuran normal, gerakan idle halus, variasi ukuran/font/warna kata, dan posisi blok bergantian (tengah/kiri/kanan).
+- Efek transisi: camera punch zoom, tilt, shake singkat, flash aksen, dan glitch RGB split di awal setiap baris.
+- Efek background: spotlight bergerak, glow aksen lembut, partikel kecil melayang, grain halus.
+- Tema visual: 2 baris terang (`#F3F0E9`) lalu 2 baris gelap (`#0A0A0D`) bergantian; baris intro album selalu terang.
+- Font memakai font sistem yang diregistrasi ke canvas: Nimbus Sans, Nimbus Sans Narrow, URW Gothic, C059, Nimbus Mono PS, Z003, dan Noto Color Emoji (dengan fallback Arial/DejaVu).
+- Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×720**, **30fps**, `+faststart`, audio mulai tepat di detik 0.
+- Batas default mengikuti `config.bratVideo`: maksimal 10 menit dan audio 25 MB.
+- Service: `src/lib/services/lyricVideo.js`
+- Plugin: `src/plugins/tools/lyricvideo.js`
 
 ### Ping & Runtime
 
@@ -784,7 +857,7 @@ Alias: `.weton`, `.primbonjawa`.
 | --- | --- |
 | Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk` |
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
-| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.ping`, `.hd`, `.s`, `.toimg` |
+| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
 | Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme`, `.autojadwalsholat` |
 | Primbon | `.primbon weton 27-12-1998`, `.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999`, `.primbon mimpi ular masuk rumah`, `.primbon nama Manzxy` |
@@ -879,7 +952,7 @@ https://panel.manzxy.biz.id/panel
 
 Fitur utama:
 
-- **UI Liquid Glass lengkap:** `src/lib/web/public/css/liquid-glass.css` (dimuat terakhir) — tipografi Plus Jakarta Sans, permukaan kaca berlapis (`backdrop-filter` + sheen + hairline gradient), glass buttons/inputs/chips/tables, sidebar & bottom-nav kaca, responsive mobile, serta dukungan light/dark/XOS/Cyber Neon.
+- **UI baru lengkap:** `src/lib/web/public/css/v2-core.css`, `v2-site.css`, `v2-panel.css` — desain editorial baru dengan ikon SVG outline, landing/docs/status/offline baru, panel terang/gelap, dan tampilan mobile yang responsif tanpa blur berat.
 - Dashboard jadibot, monitor, topup QRIS, transaksi, profil, dan menu owner.
 - Login email/password, Google OAuth, GitHub OAuth.
 - 2FA TOTP, rate limit login, session 12 jam.

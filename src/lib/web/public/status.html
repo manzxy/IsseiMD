@@ -4,25 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Status — <!--NAMA--></title>
-<meta name="theme-color" content="#080b18">
+<meta name="theme-color" content="#fff5f3">
 <link rel="icon" href="/panel/icon.svg">
-<link rel="stylesheet" href="/panel/css/xos-site.css?v=2">
-<link rel="stylesheet" href="/panel/css/liquid-glass.css?v=1">
+<link rel="preload" href="/panel/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/panel/css/v2-core.css">
+<link rel="stylesheet" href="/panel/css/v2-site.css">
 </head>
-<body class="status-body">
-    <div class="wrap">
-        <div class="card">
-            <div class="brand">STATUS PAGE</div>
-            <h1><!--NAMA--></h1>
-            <div class="state <!--CLS-->"><!--STATUS--></div>
-            <div class="row"><span>Jadibot online</span><b><!--BOTON--> / <!--BOTTOT--></b></div>
-            <div class="row"><span>Uptime proses</span><b><!--UPTIME--></b></div>
-            <div class="row"><span>Total pesan dilayani</span><b><!--PESAN--></b></div>
-            <div class="row"><span>Total command dijalankan</span><b><!--COMMAND--></b></div>
-            <div class="row"><span>Versi bot</span><b>v<!--VERSI--></b></div>
-            <div class="foot">Diperbarui <!--WAKTU--> · data agregat, tanpa informasi pribadi</div>
+<body class="status-page">
+    <main class="status-card">
+        <div class="status-brand">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 7.5 4.2 3.1L12 4.6l4.8 6 4.2-3.1-1.8 11.1H4.8z"/><path d="M5 21h14"/></svg></span>
+            <span class="brand-name">Issei<em>MD</em></span>
         </div>
-        <a class="back" href="/dashboard">→ Buka panel web</a>
-    </div>
+        <div class="status-kicker">Status Layanan</div>
+        <h1><!--NAMA--></h1>
+        <div class="state <!--CLS-->"><!--STATUS--></div>
+        <div class="status-row"><span>Jadibot online</span><b><!--BOTON--> / <!--BOTTOT--></b></div>
+        <div class="status-row"><span>Uptime proses</span><b><!--UPTIME--></b></div>
+        <div class="status-row"><span>Total pesan dilayani</span><b><!--PESAN--></b></div>
+        <div class="status-row"><span>Total command dijalankan</span><b><!--COMMAND--></b></div>
+        <div class="status-row"><span>Versi bot</span><b>v<!--VERSI--></b></div>
+        <p class="status-foot">Diperbarui <!--WAKTU--> · data agregat, tanpa informasi pribadi</p>
+        <a class="btn btn-primary btn-block" href="/dashboard">Buka panel web →</a>
+    </main>
 </body>
 </html>

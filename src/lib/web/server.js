@@ -3245,23 +3245,17 @@ function assetVersion(name) {
 
 function injectAssetVersion(buf) {
     const jsV = assetVersion('app.js');
-    const cssV = assetVersion(path.join('css', 'base.css'));
-    const auroraV = assetVersion(path.join('css', 'aurora.css'));
-    const shellV = assetVersion(path.join('css', 'shell.css'));
-    const isseiV = assetVersion(path.join('css', 'issei.css'));
-    const xosSiteV = assetVersion(path.join('css', 'xos-site.css'));
-    const liquidGlassV = assetVersion(path.join('css', 'liquid-glass.css'));
+    const coreV = assetVersion(path.join('css', 'v2-core.css'));
+    const siteV = assetVersion(path.join('css', 'v2-site.css'));
+    const panelV = assetVersion(path.join('css', 'v2-panel.css'));
     const themeV = assetVersion('theme.js');
     return String(buf)
         .replace('<!--TURNSTILE_SITE_KEY-->', () => escHtml(turnstile.siteKey()))
         .replace(/(src="[^"]*?)app\.js(?:\?v=[^"]*)?(")/g, `$1app.js?v=${jsV}$2`)
         .replace(/(src="[^"]*?)theme\.js(?:\?v=[^"]*)?(")/g, `$1theme.js?v=${themeV}$2`)
-        .replace(/(href="[^"]*?)base\.css(?:\?v=[^"]*)?(")/g, `$1base.css?v=${cssV}$2`)
-        .replace(/(href="[^"]*?)aurora\.css(?:\?v=[^"]*)?(")/g, `$1aurora.css?v=${auroraV}$2`)
-        .replace(/(href="[^"]*?)shell\.css(?:\?v=[^"]*)?(")/g, `$1shell.css?v=${shellV}$2`)
-        .replace(/(href="[^"]*?)issei\.css(?:\?v=[^"]*)?(")/g, `$1issei.css?v=${isseiV}$2`)
-        .replace(/(href="[^"]*?)xos-site\.css(?:\?v=[^"]*)?(")/g, `$1xos-site.css?v=${xosSiteV}$2`)
-        .replace(/(href="[^"]*?)liquid-glass\.css(?:\?v=[^"]*)?(")/g, `$1liquid-glass.css?v=${liquidGlassV}$2`);
+        .replace(/(href="[^"]*?)v2-core\.css(?:\?v=[^"]*)?(")/g, `$1v2-core.css?v=${coreV}$2`)
+        .replace(/(href="[^"]*?)v2-site\.css(?:\?v=[^"]*)?(")/g, `$1v2-site.css?v=${siteV}$2`)
+        .replace(/(href="[^"]*?)v2-panel\.css(?:\?v=[^"]*)?(")/g, `$1v2-panel.css?v=${panelV}$2`);
 }
 
 /** Cocokkan path dinamis: /api/auth/:provider/start */
@@ -3423,6 +3417,9 @@ async function handle(req, res) {
         });
     }
 
+    if (/text\/html/i.test(req.headers.accept || '') && !pathname.startsWith('/api/')) {
+        return serveStatic(req, res, '/panel/404.html', url.searchParams);
+    }
     return json(res, 404, { error: 'Not found', panel: '/panel' });
 }
 

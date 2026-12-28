@@ -112,6 +112,47 @@ function clipLyric(text, max = 280) {
     return t.length > max ? `${t.slice(0, max - 1).trim()}…` : t;
 }
 
+function parseTimeInput(raw) {
+    const s = String(raw ?? '').trim();
+    if (!s) return null;
+    let m = s.match(/^(\d{1,3}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/);
+    if (m) {
+        const v = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(`0.${m[4] || 0}`);
+        return Number.isFinite(v) ? v : null;
+    }
+    m = s.match(/^(\d{1,3})[:.](\d{2})(?:[.,](\d{1,3}))?$/);
+    if (m) {
+        const v = Number(m[1]) * 60 + Number(m[2]) + Number(`0.${m[3] || 0}`);
+        return Number.isFinite(v) ? v : null;
+    }
+    m = s.match(/^(\d+(?:[.,]\d+)?)$/);
+    if (m) {
+        const v = Number(m[1].replace(',', '.'));
+        return Number.isFinite(v) ? v : null;
+    }
+    return null;
+}
+
+function formatClock(sec) {
+    const t = Math.max(0, Number(sec) || 0);
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const secs = Math.floor(t % 60);
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    return `${m}:${String(secs).padStart(2, '0')}`;
+}
+
+function clipSegments(segments, startSec, endSec) {
+    const out = [];
+    for (const seg of segments) {
+        const s = Math.max(seg.start, startSec);
+        const e = Math.min(seg.end, endSec);
+        if (e - s <= 0.05) continue;
+        out.push({ ...seg, start: s - startSec, end: e - startSec });
+    }
+    return out;
+}
+
 function buildSegments({ syncedLyrics = '', plainLyrics = '', lyricsText = '', durationSec, title = '', offsetSec = 0 }) {
     const duration = Math.max(1, Number(durationSec) || 1);
     const shift = Number(offsetSec) || 0;
@@ -238,13 +279,13 @@ async function resolveSong(input) {
         let meta = null;
         try {
             const r = await yts({ videoId: id });
-            if (r?.title) meta = { id, url, title: r.title, channel: r.author?.name || '', seconds: Number(r.seconds) || 0 };
+            if (r?.title) meta = { id, url, title: r.title, channel: r.author?.name || '', seconds: Number(r.seconds) || 0, thumbnail: r.thumbnail || '' };
         } catch { /* fallback getMeta */ }
         if (!meta) {
             try {
                 const mm = await flvto.getMeta(url);
-                meta = { id, url, title: mm?.title || 'YouTube Video', channel: mm?.channel || '', seconds: Number(mm?.durationSec) || 0 };
-            } catch { meta = { id, url, title: 'YouTube Video', channel: '', seconds: 0 }; }
+                meta = { id, url, title: mm?.title || 'YouTube Video', channel: mm?.channel || '', seconds: Number(mm?.durationSec) || 0, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+            } catch { meta = { id, url, title: 'YouTube Video', channel: '', seconds: 0, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }; }
         }
         video = meta;
     } else {
@@ -256,7 +297,8 @@ async function resolveSong(input) {
             url: v.url || `https://www.youtube.com/watch?v=${v.videoId}`,
             title: v.title || raw,
             channel: v.author?.name || '',
-            seconds: Number(v.seconds) || 0
+            seconds: Number(v.seconds) || 0,
+            thumbnail: v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`
         };
     }
 
@@ -305,6 +347,7 @@ async function resolveSong(input) {
     return {
         buffer: audio, audioExt, source,
         title: video.title, channel: video.channel, durationSec: probedSec || video.seconds,
+        thumbnail: video.thumbnail || '',
         url: video.url, videoId: video.id
     };
 }
@@ -353,7 +396,7 @@ function wordState(layout, elapsed, revealSpan) {
     return { count, latestAlpha };
 }
 
-async function renderSmoothVideo({ backgroundPng, layouts, files, duration, fps, size, audioPath, outPath }) {
+async function renderSmoothVideo({ backgroundPng, layouts, files, duration, fps, size, audioPath, audioStartSec = 0, outPath }) {
     const L = A.loadCanvas();
     if (!L?.loadImage) throw new Error('Modul canvas belum terpasang.');
     const bgImg = await L.loadImage(backgroundPng);
@@ -362,6 +405,7 @@ async function renderSmoothVideo({ backgroundPng, layouts, files, duration, fps,
     const ffmpeg = spawn('ffmpeg', [
         '-y', '-hide_banner', '-loglevel', 'error',
         '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${size}x${size}`, '-r', String(fps), '-i', '-',
+        '-ss', String(Math.max(0, Number(audioStartSec) || 0)),
         '-i', audioPath,
         '-map', '0:v:0', '-map', '1:a:0',
         '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
@@ -432,7 +476,7 @@ async function probeAudioBuffer(buffer, ext = 'mp3') {
     }
 }
 
-async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', syncedLyrics = '', plainLyrics = '', title = '', bg = brat.DEFAULT_BG, ink = null, offsetSec = 0, onProgress = null } = {}) {
+async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', syncedLyrics = '', plainLyrics = '', title = '', bg = brat.DEFAULT_BG, ink = null, offsetSec = 0, startSec = 0, endSec = null, onProgress = null } = {}) {
     if (!audioBuffer?.length) throw new Error('Audio kosong.');
     const c = cfg();
     if (audioBuffer.length > c.maxAudioBytes) throw new Error(`Ukuran audio terlalu besar (maks ${Math.round(c.maxAudioBytes / 1024 / 1024)} MB).`);
@@ -446,8 +490,24 @@ async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', synce
         const audioPath = path.join(tmp, `audio.${ext}`);
         fs.writeFileSync(audioPath, audioBuffer);
         const probed = await probeDuration(audioPath);
-        const duration = Math.min(probed, c.maxDurationSec);
-        const segments = buildSegments({ syncedLyrics, plainLyrics, lyricsText, durationSec: duration, title, offsetSec });
+        let clipStart = Math.max(0, Number(startSec) || 0);
+        if (clipStart > probed - 0.1) throw new Error(`Waktu mulai melebihi durasi lagu (${formatClock(probed)}).`);
+        let clipEnd = endSec === null || endSec === undefined || endSec === '' ? probed : Math.max(0, Number(endSec));
+        if (!Number.isFinite(clipEnd) || clipEnd <= clipStart) throw new Error('Waktu selesai harus lebih besar dari waktu mulai.');
+        clipEnd = Math.min(clipEnd, probed);
+        const duration = Math.min(clipEnd - clipStart, c.maxDurationSec);
+        if (duration < 0.2) throw new Error('Durasi potongan terlalu pendek (minimal 0,2 detik).');
+        const timedLyrics = Boolean(syncedLyrics) || /\[\d{1,2}:\d{2}/.test(lyricsText);
+        let segments;
+        if (timedLyrics && (clipStart > 0.001 || duration < probed - 0.001)) {
+            const full = buildSegments({ syncedLyrics, plainLyrics, lyricsText, durationSec: probed, title, offsetSec });
+            segments = clipSegments(full, clipStart, clipStart + duration);
+            if (!segments.length) {
+                segments = [{ start: 0, end: duration, text: songTitleOnly(title) || '♪', intro: true }];
+            }
+        } else {
+            segments = buildSegments({ syncedLyrics, plainLyrics, lyricsText, durationSec: duration, title, offsetSec });
+        }
         if (!segments.length) throw new Error('Lirik kosong atau tidak valid.');
 
         const backgroundPng = brat.renderBackgroundPng({ size: c.size, bg: background }).png;
@@ -462,11 +522,12 @@ async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', synce
             }
         }
         const outPath = path.join(tmp, 'bratvideo.mp4');
-        await renderSmoothVideo({ backgroundPng, layouts, files, duration, fps: c.fps, size: c.size, audioPath, outPath });
+        await renderSmoothVideo({ backgroundPng, layouts, files, duration, fps: c.fps, size: c.size, audioPath, audioStartSec: clipStart, outPath });
         const buffer = fs.readFileSync(outPath);
         if (!buffer.length) throw new Error('Hasil video kosong.');
         return {
             buffer, durationSec: duration, probedSec: probed, trimmed: probed > duration + 0.05,
+            clipStart, clipEnd: clipStart + duration, clipped: clipStart > 0.001 || duration < probed - 0.05,
             segments: files.map(({ start, end, text }) => ({ start, end, text })),
             title, bg: background, ink: foreground, fps: c.fps, size: c.size
         };
@@ -477,6 +538,6 @@ async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', synce
 
 module.exports = {
     LRCLIB_SEARCH, DEFAULT_VIDEO_SIZE, DEFAULT_FPS, MAX_DURATION_SEC, MAX_AUDIO_BYTES,
-    cfg, extractVideoId, extFromMime, cleanSongTitle, songTitleOnly, artistFromTitle, parseLrc, plainLines, clipLyric,
+    cfg, extractVideoId, extFromMime, cleanSongTitle, songTitleOnly, artistFromTitle, parseTimeInput, formatClock, clipSegments, parseLrc, plainLines, clipLyric,
     buildSegments, fetchLyrics, resolveSong, probeDuration, probeAudioBuffer, makeVideo
 };

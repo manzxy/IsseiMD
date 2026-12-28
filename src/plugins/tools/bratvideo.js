@@ -11,6 +11,11 @@ const COLOR_RE = /(?:^|\s)(?:--(?:color|bg|warna)|-c)(?:=|\s+)([^\s]+)/i;
 const INK_RE = /(?:^|\s)(?:--(?:text|fg|teks)|-t)(?:=|\s+)([^\s]+)/i;
 const OFFSET_RE = /(?:^|\s)--(?:offset|shift|geser)(?:=|\s+)(-?\d+(?:\.\d+)?)/i;
 const DOC_RE = /(?:^|\s)--(?:doc|document|file)(?=\s|$)/i;
+const START_RE = /(?:^|\s)(?:--(?:start|from|mulai|awal)|-s)(?:=|\s+)([^\s]+)/i;
+const END_RE = /(?:^|\s)(?:--(?:end|to|sampai|akhir)|-e)(?:=|\s+)([^\s]+)/i;
+const TIME_TOKEN = '\\d{1,3}(?::\\d{2}(?:[:.]\\d{1,3})?|[.]\\d{2}(?:[.,]\\d{1,3})?)';
+const RANGE_TAIL_RE = new RegExp(`\\s+(${TIME_TOKEN})\\s+(${TIME_TOKEN})\\s*$`);
+const RANGE_HEAD_RE = new RegExp(`^(${TIME_TOKEN})\\s+(${TIME_TOKEN})\\s+`);
 const active = new Set();
 
 function usage(prefix = '.') {
@@ -28,16 +33,21 @@ function usage(prefix = '.') {
         `  \`${prefix}bratvideo <lirik>\`\n` +
         `• Lirik bisa multi-baris dan memakai timestamp LRC:\n` +
         `  \`[00:12.50] baris lirik\`\n\n` +
-        `*Opsi warna:*\n` +
+        `*Potong durasi (opsional):*\n` +
+        `• \`--start 00:09 --end 00:31\`\n` +
+        `• \`--start 00:09\` (sampai habis) • \`--end 00:31\` (dari awal)\n` +
+        `• Bisa juga di akhir: \`${prefix}bratvideo Hindia Evaluasi 00:09 00:31\`\n` +
+        `• Format: 00:09, 00.09, 1:02, 01:02:03, atau detik langsung (9 / 9.5)\n\n` +
+        `*Opsi warna & lain:*\n` +
         `• \`--color <warna>\` — latar (default putih)\n` +
         `• \`--text <warna>\` — teks (otomatis kontras)\n` +
         `• \`--offset <detik>\` — geser waktu lirik (mis. 0.5 / -0.5)\n` +
         `• \`--doc\` — kirim sebagai dokumen MP4 (lebih mudah diunduh)\n` +
         `• Contoh: \`${prefix}bratvideo Hindia Evaluasi --color pink\`\n` +
-        `• atau \`${prefix}bratvideo Hindia Evaluasi --color #8ACE00 --text black\`\n\n` +
+        `• atau \`${prefix}bratvideo --start 00:09 --end 00:31 --color #8ACE00 Hindia Evaluasi\`\n\n` +
         `*Catatan:*\n` +
         `• Lirik otomatis diambil dari LRCLIB (sinkron LRC bila tersedia).\n` +
-        `• Audio otomatis diunduh dari YouTube via y2down.cc / ytmp4.si / flvto.world.\n` +
+        `• Audio otomatis diunduh dari YouTube via yt-dlp / y2down.cc / ytmp4.si / flvto.world.\n` +
         `• Lirik biasa tanpa timestamp akan dibagi rata sepanjang durasi lagu.\n` +
         `• Output: video MP4 ${bratVideo.DEFAULT_VIDEO_SIZE}×${bratVideo.DEFAULT_VIDEO_SIZE}, ${bratVideo.DEFAULT_FPS}fps, H.264 + AAC.\n` +
         `• Maksimal durasi ${Math.round(bratVideo.cfg().maxDurationSec / 60)} menit, audio ${Math.round(bratVideo.cfg().maxAudioBytes / 1024 / 1024)} MB.`
@@ -60,7 +70,28 @@ function parseOptions(raw) {
     working = offsetOpt.rest;
     const doc = DOC_RE.test(working);
     if (doc) working = working.replace(DOC_RE, ' ').replace(/[ \t]+/g, ' ').trim();
-    return { text: working.trim(), bgRaw: colorOpt.value, inkRaw: inkOpt.value, offsetRaw: offsetOpt.value, doc };
+    const startOpt = takeOption(working, START_RE);
+    working = startOpt.rest;
+    const endOpt = takeOption(working, END_RE);
+    working = endOpt.rest;
+    let startRaw = startOpt.value;
+    let endRaw = endOpt.value;
+    if (!startRaw && !endRaw) {
+        let range = working.match(RANGE_TAIL_RE);
+        if (range && bratVideo.parseTimeInput(range[1]) !== null && bratVideo.parseTimeInput(range[2]) !== null) {
+            startRaw = range[1];
+            endRaw = range[2];
+            working = working.slice(0, range.index).trim();
+        } else {
+            range = working.match(RANGE_HEAD_RE);
+            if (range && bratVideo.parseTimeInput(range[1]) !== null && bratVideo.parseTimeInput(range[2]) !== null) {
+                startRaw = range[1];
+                endRaw = range[2];
+                working = working.slice(range[0].length).trim();
+            }
+        }
+    }
+    return { text: working.trim(), bgRaw: colorOpt.value, inkRaw: inkOpt.value, offsetRaw: offsetOpt.value, startRaw, endRaw, doc };
 }
 
 async function streamToBuffer(stream) {
@@ -108,7 +139,7 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
         `⚙️ *Render:* ${result.size}×${result.size} • ${result.fps}fps\n` +
         (offsetSec ? `↔️ *Offset lirik:* ${offsetSec > 0 ? '+' : ''}${offsetSec} dtk\n` : '') +
         (songSource ? `🛰️ *Sumber lagu:* ${songSource}\n` : '') +
-        (result.trimmed ? `✂️ _Durasi dipotong ke batas maksimal._\n` : '')
+        (result.clipped ? `✂️ *Potongan:* ${bratVideo.formatClock(result.clipStart)} – ${bratVideo.formatClock(result.clipEnd)}\n` : '')
     );
 }
 
@@ -164,6 +195,12 @@ module.exports = {
         if (opts.inkRaw && !ink) return await reply(`❌ Warna teks *${opts.inkRaw}* tidak valid. Gunakan hex \`#RRGGBB\` atau nama warna.`);
         const offsetSec = opts.offsetRaw ? Number(opts.offsetRaw) : 0;
         if (!Number.isFinite(offsetSec) || Math.abs(offsetSec) > 60) return await reply('❌ Offset lirik harus angka antara -60 sampai 60 detik.');
+        const startSec = opts.startRaw ? bratVideo.parseTimeInput(opts.startRaw) : 0;
+        const endSec = opts.endRaw ? bratVideo.parseTimeInput(opts.endRaw) : null;
+        if (opts.startRaw && startSec === null) return await reply(`❌ Waktu mulai *${opts.startRaw}* tidak valid.\nContoh: 00:09, 00.09, 1:02, 01:02:03, atau 9`);
+        if (opts.endRaw && endSec === null) return await reply(`❌ Waktu selesai *${opts.endRaw}* tidak valid.\nContoh: 00:31, 00.31, 1:02, 01:02:03, atau 31`);
+        if (endSec !== null && endSec <= startSec) return await reply('❌ Waktu selesai harus lebih besar dari waktu mulai.');
+        const clipLabel = (startSec > 0 || endSec !== null) ? `✂️ *Potongan:* ${bratVideo.formatClock(startSec)} – ${endSec !== null ? bratVideo.formatClock(endSec) : 'akhir'}\n` : '';
 
         const key = String(senderNumber || from || 'user');
         if (active.has(key)) return await reply('⏳ BRAT Video milikmu masih diproses. Tunggu sampai selesai, ya.');
@@ -176,7 +213,7 @@ module.exports = {
                 }
                 const lyrics = opts.text;
                 if (lyrics.length > 12000) return await reply('❌ Lirik terlalu panjang (maks 12.000 karakter).');
-                await reply(`⏳ *Menyiapkan BRAT Video...*\n🎵 Audio: pesan kamu\n📝 Lirik: ${lyrics.split(/\r?\n/).filter((l) => l.trim()).length} baris\n🎨 Warna: ${bg} / ${ink}\n\n_Mohon tunggu, proses render video bisa beberapa puluh detik._`);
+                await reply(`⏳ *Menyiapkan BRAT Video...*\n🎵 Audio: pesan kamu\n📝 Lirik: ${lyrics.split(/\r?\n/).filter((l) => l.trim()).length} baris\n🎨 Warna: ${bg} / ${ink}\n${clipLabel}\n_Mohon tunggu, proses render video bisa beberapa puluh detik._`);
                 if (sock.mediaOk && !sock.mediaOk()) return await reply('🔄 Koneksi media sedang disambung ulang otomatis. Coba lagi sebentar.');
                 const stream = await downloadContentFromMessage(audio.node, audio.type);
                 const audioBuffer = await streamToBuffer(stream);
@@ -190,7 +227,9 @@ module.exports = {
                     title,
                     bg,
                     ink,
-                    offsetSec
+                    offsetSec,
+                    startSec,
+                    endSec
                 });
                 const caption = captionFor({ title, artist: '', result: res, lyricSource: 'manual', songSource: 'audio pesan', offsetSec }) +
                     `⏱️ *Proses:* ${runtime(Math.max(1, Math.round((Date.now() - started) / 1000)))}\n📦 *Ukuran video:* ${formatBytes(res.buffer.length)}`;
@@ -200,7 +239,7 @@ module.exports = {
 
             const query = opts.text;
             if (!query) return await reply(usage(prefix));
-            const asking = `⏳ *BRAT Video — mode otomatis*\n🎵 Mencari lagu: *${query}*\n📝 Mencari lirik di LRCLIB...\n\n_Mohon tunggu, proses bisa beberapa puluh detik._`;
+            const asking = `⏳ *BRAT Video — mode otomatis*\n🎵 Mencari lagu: *${query}*\n📝 Mencari lirik di LRCLIB...\n${clipLabel}\n_Mohon tunggu, proses bisa beberapa puluh detik._`;
             await reply(asking);
             let song;
             try {
@@ -220,7 +259,9 @@ module.exports = {
                 title: song.title,
                 bg,
                 ink,
-                offsetSec
+                offsetSec,
+                startSec,
+                endSec
             });
             const lyricSource = lyr.syncedLyrics ? 'LRCLIB sinkron' : 'LRCLIB teks';
             const displayTitle = bratVideo.songTitleOnly(song.title, lyr.artistName || song.channel || '') || bratVideo.songTitleOnly(lyr.trackName || '') || song.title;

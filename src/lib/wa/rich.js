@@ -20,6 +20,8 @@ const { randomUUID } = require('node:crypto');
 const config = require('../../config');
 const { logError, logInfo, logWarn } = require('../core/logger');
 const axios = require('axios');
+const fs = require('node:fs');
+const path = require('node:path');
 const messageStore = require('../core/messageStore');
 const { attachGuard, hasMedia } = require('./connectionGuard');
 const { splitMessage } = require('../core/utils');
@@ -725,17 +727,34 @@ async function shrink(buf) {
     return null;
 }
 
+let localThumbCache;
+async function getLocalThumb() {
+    if (localThumbCache !== undefined) return localThumbCache;
+    try {
+        const buf = await fs.promises.readFile(path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png'));
+        localThumbCache = await shrink(buf);
+    } catch (err) {
+        logWarn('ADREPLY', `Thumbnail lokal gagal dimuat: ${err.message}`);
+        localThumbCache = null;
+    }
+    return localThumbCache;
+}
+
 async function fetchThumb(url) {
-    if (!url || config.adReply?.inlineThumbnail === false) return null;
-    const hit = thumbCache.get(url);
+    if (config.adReply?.inlineThumbnail === false) return null;
+    const cacheKey = String(url || '');
+    const hit = thumbCache.get(cacheKey);
     if (hit && hit.until > Date.now()) return hit.buf;
     let buf = null;
-    try {
-        const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 6000, maxContentLength: 3 * 1024 * 1024, maxRedirects: 5 });
-        buf = await shrink(Buffer.from(res.data));
-    } catch (err) { logWarn('ADREPLY', `Thumbnail gagal diunduh (${err.message}), dikirim tanpa buffer`); }
+    if (url) {
+        try {
+            const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 6000, maxContentLength: 3 * 1024 * 1024, maxRedirects: 5 });
+            buf = await shrink(Buffer.from(res.data));
+        } catch (err) { logWarn('ADREPLY', `Thumbnail gagal diunduh (${err.message}), pakai thumbnail lokal`); }
+    }
+    if (!buf) buf = await getLocalThumb();
     if (thumbCache.size > 50) thumbCache.delete(thumbCache.keys().next().value);
-    thumbCache.set(url, { buf, until: Date.now() + (buf ? THUMB_OK_MS : THUMB_FAIL_MS) });
+    thumbCache.set(cacheKey, { buf, until: Date.now() + (buf ? THUMB_OK_MS : THUMB_FAIL_MS) });
     return buf;
 }
 

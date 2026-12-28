@@ -4,18 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dokumentasi API — IsseiMD</title>
-<meta name="theme-color" content="#080b18">
+<meta name="theme-color" content="#fff5f3">
 <link rel="icon" href="/panel/icon.svg">
 <link rel="preload" href="/panel/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/panel/css/xos-site.css?v=2">
-<link rel="stylesheet" href="/panel/css/issei.css?v=1">
-<link rel="stylesheet" href="/panel/css/liquid-glass.css?v=1">
+<link rel="stylesheet" href="/panel/css/v2-core.css">
+<link rel="stylesheet" href="/panel/css/v2-site.css">
 </head>
-<body class="docs-body">
-<div class="wrap">
-    <h1>DOKUMENTASI API</h1>
-    <p class="lead">Referensi lengkap seluruh endpoint IsseiMD — API publik v1 untuk pengguna, sampai endpoint internal panel. <a href="/dashboard">← Kembali ke panel</a></p>
+<body class="docs-page">
+<header class="docs-header">
+    <div class="site-wrap header-inner">
+        <a class="brand" href="/" aria-label="IsseiMD">
+            <span class="brand-mark" aria-hidden="true">I</span>
+            <span class="brand-name">ISSEI<em>MD</em></span>
+        </a>
+        <nav class="site-nav" aria-label="Navigasi utama">
+            <a href="/">Beranda</a>
+            <a href="/#fitur">Fitur</a>
+            <a href="/#harga">Harga</a>
+            <a href="/health">Status</a>
+        </nav>
+        <a class="btn btn-primary btn-sm header-cta" href="/dashboard">Buka Panel →</a>
+    </div>
+</header>
+<main class="docs-wrap">
+    <div class="docs-hero">
+        <div class="docs-hero-copy">
+            <span class="kicker">IsseiMD</span>
+            <h1>Dokumentasi API</h1>
+            <p>Panduan lengkap penggunaan API IsseiMD — dari API publik v1, webhook, widget, sampai endpoint internal panel.</p>
+            <div class="docs-base"><span>Base URL</span><span>https://host/api</span></div>
+        </div>
+        <div class="docs-hero-art" aria-hidden="true">
+            <img src="/panel/img/issei-hero.jpg" width="912" height="374" alt="">
+        </div>
+    </div>
 
+    <div class="docs-layout">
+    <aside class="docs-side">
+        <span class="docs-side-title">Panduan</span>
     <nav class="toc">
         <a href="#v1">Publik v1</a>
         <a href="#webhook">Webhook</a>
@@ -30,7 +56,9 @@
         <a href="#error">Error</a>
     </nav>
 
-    <h2 id="v1">API PUBLIK v1</h2>
+    </aside>
+    <div class="docs-content">
+  <h2 id="v1">API PUBLIK v1</h2>
     <div class="ep">
         <span class="desc">Endpoint untuk pengguna umum — pasang di bot cek-saldo, spreadsheet, n8n/Zapier, atau skrip sendiri. Buat key di <strong>panel → Profil → Personal API Key</strong>. Batas <code>60 permintaan/menit</code> per key.</span>
         <pre>curl "https://host/api/v1/me?key=KEYMU"</pre>
@@ -80,7 +108,7 @@
 }</pre>
     </div>
 
-    <h2 id="webhook">WEBHOOK</h2>
+  <h2 id="webhook">WEBHOOK</h2>
     <div class="ep">
         <span class="desc">Daftarkan URL webhook di <strong>panel → Profil → Webhook Event</strong>. Setiap request dikirim dengan header <code>X-Manzxy-Signature: sha256=&lt;hmac&gt;</code> — HMAC-SHA256 dari body mentah memakai secret-mu. Contoh verifikasi (Node.js):</span>
         <pre>const crypto = require('crypto');
@@ -97,7 +125,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         </table></div>
     </div>
 
-    <h2 id="widget">WIDGET EMBED</h2>
+  <h2 id="widget">WIDGET EMBED</h2>
     <div class="ep">
         <span class="desc">Badge SVG siap tempel di website, bio link, atau README GitHub — pakai API key-mu. Diperbarui tiap 60 detik.</span>
         <pre>&lt;img src="https://host/api/widget/saldo.svg?key=KEYMU" height="28" alt="saldo"&gt;
@@ -105,10 +133,10 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <span class="desc">Hasilnya badge ala shields.io: <code>SALDO | Rp50.000</code> dan <code>BOT | 1/1 ONLINE</code>.</span>
     </div>
 
-    <h2>REFERENSI LENGKAP PANEL</h2>
+  <h2>REFERENSI LENGKAP PANEL</h2>
     <p class="lead">Endpoint berikut dipakai panel web sendiri. Auth memakai cookie <code>mz_session</code> atau header <code>Authorization: Bearer TOKEN</code> dari <code>/api/auth/login</code>.</p>
 
-    <h3 id="auth">🔐 Authentikasi <span class="auth-badge b-pub">PUBLIK</span></h3>
+  <h3 id="auth"> Authentikasi <span class="auth-badge b-pub">PUBLIK</span></h3>
     <div class="tbl-scroll"><table data-wide>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>POST</code></td><td><code>/api/auth/register</code></td><td>Daftar akun (email + password + OTP WhatsApp; <code>cfToken</code> wajib bila Turnstile aktif)</td></tr>
@@ -123,7 +151,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>GET</code></td><td><code>/api/auth/:provider/callback</code></td><td>Callback OAuth → auto login</td></tr>
     </table></div>
 
-    <h3 id="profil">👤 Profil <span class="auth-badge b-sesi">SESI</span></h3>
+  <h3 id="profil"> Profil <span class="auth-badge b-sesi">SESI</span></h3>
     <div class="tbl-scroll"><table data-wide>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>GET/POST</code></td><td><code>/api/profile</code></td><td>Lihat / ubah profil (nama tampilan, avatar, nomor WA)</td></tr>
@@ -141,7 +169,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>GET/POST</code></td><td><code>/api/profile/passkey</code>(+<code>/start</code>, <code>/finish</code>, <code>/delete</code>)</td><td>Passkey WebAuthn (fingerprint/FaceID) — daftar, login, hapus</td></tr>
     </table></div>
 
-    <h3 id="jadibot">🤖 Jadibot <span class="auth-badge b-sesi">SESI</span></h3>
+  <h3 id="jadibot"> Jadibot <span class="auth-badge b-sesi">SESI</span></h3>
     <div class="tbl-scroll"><table data-wide>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>GET</code></td><td><code>/api/jadibot/status</code></td><td>Status semua jadibot milikmu (state, health, masa aktif)</td></tr>
@@ -160,7 +188,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>GET</code></td><td><code>/api/qr</code></td><td>QR / kode pairing saat bot connecting</td></tr>
     </table></div>
 
-    <h3 id="transaksi">💳 Transaksi & Topup <span class="auth-badge b-sesi">SESI</span></h3>
+  <h3 id="transaksi"> Transaksi & Topup <span class="auth-badge b-sesi">SESI</span></h3>
     <div class="tbl-scroll"><table>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>GET</code></td><td><code>/api/orders</code></td><td>Riwayat transaksi</td></tr>
@@ -172,7 +200,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>POST</code></td><td><code>/api/premium/buy</code> · <code>/qris</code></td><td>Beli premium (saldo / QRIS)</td></tr>
     </table></div>
 
-    <h3 id="referral">🎁 Referral <span class="auth-badge b-sesi">SESI</span></h3>
+  <h3 id="referral"> Referral <span class="auth-badge b-sesi">SESI</span></h3>
     <div class="tbl-scroll"><table data-wide>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>GET</code></td><td><code>/api/referral</code></td><td>Kode, link, dan statistik undanganmu</td></tr>
@@ -181,7 +209,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>GET</code></td><td><code>/api/referral/leaderboard</code></td><td>Top pengundang (nama + nomor dimasking)</td></tr>
     </table></div>
 
-    <h3 id="data">📊 Data & Monitor <span class="auth-badge b-sesi">SESI</span></h3>
+  <h3 id="data"> Data & Monitor <span class="auth-badge b-sesi">SESI</span></h3>
     <div class="tbl-scroll"><table>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>GET</code></td><td><code>/api/me</code></td><td>Semua data sesi panel (saldo, prefs, status panic, dll)</td></tr>
@@ -192,7 +220,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>GET</code></td><td><code>/api/export/:kind</code></td><td>Download CSV: <code>orders</code> / <code>ledger</code> / <code>users</code> (users = owner)</td></tr>
     </table></div>
 
-    <h3 id="owner">👑 Owner <span class="auth-badge b-owner">OWNER</span></h3>
+  <h3 id="owner"> Owner <span class="auth-badge b-owner">OWNER</span></h3>
     <div class="tbl-scroll"><table data-wide>
         <tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr>
         <tr><td><code>GET</code></td><td><code>/api/admin/overview</code></td><td>Ringkasan dashboard owner</td></tr>
@@ -209,7 +237,7 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
         <tr><td><code>GET/POST</code></td><td><code>/api/admin/oauth</code></td><td>Kelola kredensial OAuth</td></tr>
     </table></div>
 
-    <h3 id="error">❌ Kode Error</h3>
+  <h3 id="error"> Kode Error</h3>
     <div class="tbl-scroll"><table>
         <tr><th>Kode</th><th>Arti</th></tr>
         <tr><td><code>400</code></td><td>Permintaan tidak valid (parameter kurang/salah)</td></tr>
@@ -221,6 +249,8 @@ if (req.headers['x-manzxy-signature'] !== valid) return res.status(401).end();</
 
     <p class="lead" style="margin-top:28px">Butuh bantuan? Hubungi owner lewat WhatsApp, atau buka <a href="/status">status layanan</a>.</p>
 
-</div>
+    </div>
+    </div>
+</main>
 </body>
 </html>
