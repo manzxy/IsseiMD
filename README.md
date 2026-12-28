@@ -96,7 +96,7 @@ Kondisi saat ini:
 - **Brat Sticker:** buat stiker WebP bertema cover BRAT dari teks lewat `.brat` / `.brats`, default latar putih dan warna bisa diatur.
 - **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
 - **Lyric Video (Kinetic):** buat video lirik animasi kinetic typography ala referensi lewat `.lyricvideo` — kata muncul satu per satu, font bervariasi, intro album cover, warna aksen custom.
-- **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, chat bubble iMessage, music player, panel komentar, dan outro glitch + follow card.
+- **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, kartu Instagram, chat, Spotify, WhatsApp, YouTube, panel komentar, dan outro glitch + follow card dengan artwork bot.
 
 ---
 
@@ -126,7 +126,7 @@ Kondisi saat ini:
 - Menambahkan fitur **Brat Sticker** (`.brat` / `.brats`) untuk membuat stiker WebP teks gaya cover BRAT, default putih dengan warna custom.
 - Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
 - Menambahkan fitur **Lyric Video (Kinetic)** (`.lyricvideo`) untuk membuat video lirik animasi kinetic typography dengan album cover intro, kata per kata, dan warna aksen custom.
-- Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, chat bubble, music player, panel komentar, dan outro.
+- Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, IG, chat, Spotify, WhatsApp, YouTube, komentar, dan outro.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
@@ -741,18 +741,22 @@ Opsi:
 - `--doc` — kirim hasil sebagai dokumen MP4.
 
 **Scene yang dipakai (berurutan, otomatis dibagi per durasi):**
-- **Intro** — latar hitam, kata italic glow muncul satu per satu (`@handle`, judul, `present`, `NOW!!!`).
-- **Kinetic stack** — baris lirik bertumpuk besar dengan font italic, glow aksen, reveal per kata, dan garis motion blur.
+- **Intro** — latar artwork blur + partikel, kata italic glow muncul satu per satu (`@handle`, judul, `present`, `NOW!!!`).
+- **Kinetic stack** — baris lirik bertumpuk besar dengan font italic, glow aksen, dan reveal per kata.
+- **Kartu Instagram** — story ring + avatar artwork, kartu post dengan Ken Burns, lirik reveal, love burst + floating hearts, action row, likes, caption mengetik, dan music ticker.
 - **Chat** — tampilan chat terang ala iMessage: avatar + header kontak, bubble biru kiri dan bubble gelap kanan, animasi mengetik, bubble lama terdorong ke atas.
-- **Music player** — artwork gradasi dengan ikon nada, judul/artis, progress bar, dan lirik aktif ter-highlight.
-- **Comments** — judul besar di atas + panel komentar yang meluncur naik, tab `Teratas`/`Terbaru`, teks komentar diketik dengan underline progres.
-- **Outro** — reveal judul bergaya metalik + stroke aksen + chromatic glitch, lalu kartu follow berisi logo, nama bot, search bar `@handle` dengan kursor mengetik.
+- **Spotify** — artwork album, `NOW PLAYING`, judul/artis, lirik karaoke, progress bar, dan kontrol player.
+- **WhatsApp** — bubble chat gelap/keluar-hijau bergantian, centang biru, timestamp berurutan, header `online`, chip `HARI INI`, dan input `Ketik pesan`.
+- **YouTube** — player 720×300 dengan artwork, lirik reveal, progress bar, judul/views/usia, channel + tombol Subscribe, tombol aksi, dan kartu deskripsi.
+- **Comments** — lirik utama di atas + panel komentar yang meluncur naik, tab `Teratas`/`Terbaru`, komentar diketik dengan avatar, like, dan scroll halus.
+- **Outro** — reveal judul bergaya metalik + stroke aksen + chromatic glitch, lalu kartu follow berisi avatar artwork, nama bot, search bar `@handle` mengetik, dan chip platform.
 
 **Detail proses:**
 - Sumber lagu & lirik otomatis memakai `resolveSong()` dan `fetchLyrics()` dari `bratVideo.js` (LRCLIB, yt-dlp/y2down/ytmp4.si/flvto).
 - Lirik LRC dipotong sesuai `--start`/`--end`; lirik tanpa timestamp dibagi rata sepanjang durasi.
-- Segmen dikelompokkan per ±4–6 detik lalu dipetakan ke siklus scene `stack → chat → player → stack → comments → chat`, dengan transisi fade + punch zoom.
-- Teks memakai font sistem (Nimbus Sans Regular/Bold/BoldItalic/Narrow, Nimbus Mono PS, Noto Color Emoji) yang diregistrasi ke canvas.
+- Segmen dikelompokkan per ±4–6 detik lalu dipetakan ke siklus scene `stack → ig → chat → spotify → wa → yt → comments`, dengan transisi zoom + blur, camera drift, dan reaksi ringan terhadap energi audio.
+- Artwork `assets/issei-art.jpg` dipakai untuk backdrop blur, avatar, kartu post, album art, dan kartu follow.
+- Teks memakai font sistem (Nimbus Sans Regular/Bold/BoldItalic/Narrow, URW Gothic, Nimbus Mono PS, Noto Color Emoji) yang diregistrasi ke canvas.
 - Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×552** (rasio 4:3 seperti referensi), **30fps**, `+faststart`, thumbnail JPEG, audio sinkron dengan potongan.
 - Service: `src/lib/services/mograph.js`
 - Plugin: `src/plugins/tools/mograph.js`

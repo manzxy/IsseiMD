@@ -21,8 +21,11 @@ const active = new Set();
 const SCENE_LABEL = {
     intro: 'Intro sinematik',
     stack: 'Kinetic stack 3D',
+    ig: 'Kartu Instagram',
     chat: 'iMessage chat',
-    player: 'Music player',
+    spotify: 'Spotify player',
+    wa: 'Chat WhatsApp',
+    yt: 'YouTube player',
     comments: 'Panel komentar',
     outro: 'Glitch + follow card'
 };
@@ -53,8 +56,9 @@ function usage(prefix = '.') {
         `• \`--doc\` — kirim sebagai dokumen MP4 (lebih mudah diunduh)\n` +
         `• Contoh: \`${prefix}mograph Hindia Evaluasi --color pink --start 00:09 --end 00:31\`\n\n` +
         `*Gaya video:*\n` +
-        `• Intro glow italic → kinetic stack 3D → chat bubble ala iMessage → music player → panel komentar → outro glitch + follow card\n` +
-        `• Cut cepat dengan zoom/glow/glitch, teks muncul per kata & mengetik, dikunci ke timestamp lirik\n` +
+        `• Intro glow italic → kinetic stack 3D → kartu Instagram → chat → Spotify → WhatsApp → YouTube → komentar → outro glitch + follow card\n` +
+        `• Visual memakai artwork bot (\`assets/issei-art.jpg\`): backdrop blur, avatar, kartu lagu & like\n` +
+        `• Lirik reveal/karaoke per kata, partikel, glow, reaksi energi audio, dan transisi zoom + blur\n` +
         `• Lirik otomatis dari LRCLIB (sinkron LRC bila tersedia); audio dari yt-dlp / y2down.cc / ytmp4.si / flvto.world\n` +
         `• Output: MP4 ${mograph.WIDTH}×${mograph.HEIGHT} • 30fps • H.264 + AAC\n` +
         `• Maksimal ${Math.round(bratVideo.cfg().maxDurationSec / 60)} menit, audio ${Math.round(bratVideo.cfg().maxAudioBytes / 1024 / 1024)} MB.`
@@ -194,7 +198,7 @@ module.exports = {
     name: 'Mograph Video',
     command: ['mograph', 'mg', 'mographvideo'],
     category: 'tools',
-    description: 'Buat video motion graphics ala TikTok edit (kinetic stack, chat bubble, music player, komentar, glitch outro)',
+    description: 'Buat video motion graphics ala TikTok edit (intro, kinetic stack, IG, chat, Spotify, WA, YouTube, komentar, glitch outro)',
     usage: '.mograph <judul lagu/link>  |  reply audio + .mograph <lirik>',
     limit: 1,
     async execute(sock, m, { from, text, quoted, prefix, reply, senderNumber }) {
