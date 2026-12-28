@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="assets/banner.svg" alt="IsseiMD" width="100%">
+<img src="assets/issei-art.jpg" alt="IsseiMD" width="420">
 
 **Bot WhatsApp berbasis [zapo-js](https://zapo.to/) + Node.js (CommonJS) dengan arsitektur plugin.**
 
@@ -96,7 +96,7 @@ Kondisi saat ini:
 - **Brat Sticker:** buat stiker WebP bertema cover BRAT dari teks lewat `.brat` / `.brats`, default latar putih dan warna bisa diatur.
 - **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
 - **Lyric Video (Kinetic):** buat video lirik animasi kinetic typography ala referensi lewat `.lyricvideo` — kata muncul satu per satu, font bervariasi, intro album cover, warna aksen custom.
-- **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, kartu Instagram, chat, Spotify, WhatsApp, YouTube, panel komentar, dan outro glitch + follow card dengan artwork bot.
+- **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, TikTok, Instagram, X, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, panel komentar, iMessage, dan outro glitch + follow card dengan artwork bot.
 
 ---
 
@@ -126,7 +126,7 @@ Kondisi saat ini:
 - Menambahkan fitur **Brat Sticker** (`.brat` / `.brats`) untuk membuat stiker WebP teks gaya cover BRAT, default putih dengan warna custom.
 - Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
 - Menambahkan fitur **Lyric Video (Kinetic)** (`.lyricvideo`) untuk membuat video lirik animasi kinetic typography dengan album cover intro, kata per kata, dan warna aksen custom.
-- Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, IG, chat, Spotify, WhatsApp, YouTube, komentar, dan outro.
+- Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, TikTok, IG, X, chat, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, komentar, dan outro.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
@@ -743,18 +743,27 @@ Opsi:
 **Scene yang dipakai (berurutan, otomatis dibagi per durasi):**
 - **Intro** — latar artwork blur + partikel, kata italic glow muncul satu per satu (`@handle`, judul, `present`, `NOW!!!`).
 - **Kinetic stack** — baris lirik bertumpuk besar dengan font italic, glow aksen, dan reveal per kata.
+- **TikTok FYP** — artwork full-bleed Ken Burns, tab `Mengikuti`/`Untuk Kamu`, rail aksi kanan (like/komentar/simpan/share + jumlah), avatar follow, piringan berputar, caption `@handle`, hashtag, music ticker, dan progress bar.
 - **Kartu Instagram** — story ring + avatar artwork, kartu post dengan Ken Burns, lirik reveal, love burst + floating hearts, action row, likes, caption mengetik, dan music ticker.
-- **Chat** — tampilan chat terang ala iMessage: avatar + header kontak, bubble biru kiri dan bubble gelap kanan, animasi mengetik, bubble lama terdorong ke atas.
+- **Post X** — tema hitam, header `Post`, avatar artwork + nama/verified badge, `@handle`, lirik reveal, timestamp/views, statistik, baris aksi, dan balasan.
 - **Spotify** — artwork album, `NOW PLAYING`, judul/artis, lirik karaoke, progress bar, dan kontrol player.
-- **WhatsApp** — bubble chat gelap/keluar-hijau bergantian, centang biru, timestamp berurutan, header `online`, chip `HARI INI`, dan input `Ketik pesan`.
+- **WhatsApp** — bubble chat gelap/keluar hijau bergantian, centang biru, timestamp berurutan, header `online`, chip `HARI INI`, dan input `Ketik pesan`.
 - **YouTube** — player 720×300 dengan artwork, lirik reveal, progress bar, judul/views/usia, channel + tombol Subscribe, tombol aksi, dan kartu deskripsi.
+- **Telegram** — tema biru gelap, header avatar + `online`, gelembung keluar `#2B5278` / masuk `#182533`, centang biru, timestamp berurutan, indikator mengetik, dan input `Message`.
+- **Discord** — server rail + sidebar channel (`# musik` aktif), pesan bot dengan badge `BOT`, embed `NOW PLAYING` ber-accent, thumbnail artwork, lirik reveal, progress + durasi, reaksi, dan input channel.
+- **Apple Music** — artwork blur full-screen, header mini player + `Lyrics`, baris sebelumnya/aktif/berikutnya, lirik karaoke merah, progress + sisa waktu, dan kontrol player.
+- **SoundCloud** — tema gelap oranye, kartu artwork, judul/artis/statistik, kontrol play, waveform batang dengan progres oranye, timestamp, lirik reveal, dan kolom komentar.
+- **Threads** — tema terang, logo Threads, avatar artwork + verified badge, `@handle`, lirik bergaya post, baris suka/balasan/repost/share, dan kolom balasan.
 - **Comments** — lirik utama di atas + panel komentar yang meluncur naik, tab `Teratas`/`Terbaru`, komentar diketik dengan avatar, like, dan scroll halus.
+- **iMessage** — tampilan chat terang: bubble masuk abu-abu di kiri, bubble keluar biru di kanan, indikator mengetik, dan input `Message`.
 - **Outro** — reveal judul bergaya metalik + stroke aksen + chromatic glitch, lalu kartu follow berisi avatar artwork, nama bot, search bar `@handle` mengetik, dan chip platform.
 
 **Detail proses:**
 - Sumber lagu & lirik otomatis memakai `resolveSong()` dan `fetchLyrics()` dari `bratVideo.js` (LRCLIB, yt-dlp/y2down/ytmp4.si/flvto).
 - Lirik LRC dipotong sesuai `--start`/`--end`; lirik tanpa timestamp dibagi rata sepanjang durasi.
-- Segmen dikelompokkan per ±4–6 detik lalu dipetakan ke siklus scene `stack → ig → chat → spotify → wa → yt → comments`, dengan transisi zoom + blur, camera drift, dan reaksi ringan terhadap energi audio.
+- Teks lirik dirapikan otomatis (kutip/tanda baca, kapitalisasi kalimat, tag LRC dibuang, `...` → `…`), dipenggal seimbang dengan prioritas 1–2 baris, dan kata muncul tepat di timestamp tanpa menunggu jeda reveal.
+- Segmen dikelompokkan per ±4–6 detik lalu dipetakan ke siklus platform `stack → TikTok → Instagram → X → Spotify → WhatsApp → YouTube → Telegram → Discord → Apple Music → SoundCloud → Comments → iMessage → Threads` (rotasi ditentukan judul/artis/durasi).
+- Transisi antarsegmen memakai crossfade penuh 0,32 detik (bukan fade dari hitam) dengan zoom/blur halus, camera drift ringan, text shadow lembut, dan baris lirik lama memudar sambil bergeser saat baris baru masuk; easing tanpa overshoot dan reaksi energi audio diredam agar gerakan tidak berlebihan.
 - Artwork `assets/issei-art.jpg` dipakai untuk backdrop blur, avatar, kartu post, album art, dan kartu follow.
 - Teks memakai font sistem (Nimbus Sans Regular/Bold/BoldItalic/Narrow, URW Gothic, Nimbus Mono PS, Noto Color Emoji) yang diregistrasi ke canvas.
 - Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×552** (rasio 4:3 seperti referensi), **30fps**, `+faststart`, thumbnail JPEG, audio sinkron dengan potongan.
@@ -926,6 +935,7 @@ IsseiMD/
 ├── .env                        # kredensial lokal (jangan di-commit)
 ├── assets/
 │   ├── banner.svg
+│   ├── issei-art.jpg
 │   ├── issei-thumb.png
 │   ├── sholat.png
 │   └── fonts/

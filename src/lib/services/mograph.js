@@ -66,15 +66,9 @@ const easeInOutCubic = (x) => {
     const v = clamp(x);
     return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
 };
-const easeOutBack = (x) => {
-    const xc = clamp(x);
-    const c1 = 1.70158;
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(xc - 1, 3) + c1 * Math.pow(xc - 1, 2);
-};
 const springOut = (x) => {
     const v = clamp(x);
-    return 1 - Math.exp(-6.5 * v) * Math.cos(9.5 * v);
+    return 1 - Math.pow(1 - v, 4);
 };
 
 function rgba(hex, a) {
@@ -152,27 +146,73 @@ function fitWrapped(ctx, text, { family = BOLD, weight = 700, maxWidth, maxSize 
 }
 
 function tidyLyric(input) {
-    let s = String(input || '').replace(/\s+/g, ' ').trim();
+    let s = String(input || '')
+        .replace(/<(?:\d{1,3}:)?\d{1,2}:\d{2}(?:[.:]\d{1,3})?>/g, ' ')
+        .replace(/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/g, ' ')
+        .replace(/[\u2018\u2019\u02bc]/g, "'")
+        .replace(/[\u201c\u201d]/g, '"')
+        .replace(/\s+/g, ' ')
+        .trim();
     if (!s) return '';
+    if (/^\[(?:ar|ti|al|by|offset|re|ve|length):/i.test(s)) return '';
     s = s.replace(/\s+([,.;:!?])/g, '$1');
     s = s.replace(/([,;:])(?=[^\s\d])/g, '$1 ');
+    s = s.replace(/\.{3,}/g, '…');
+    s = s.replace(/\s*[—–]\s*/g, ' — ');
     s = s.replace(/\bi\b/g, 'I').replace(/\bi('(?:m|ll|ve|d))\b/gi, (m, tail) => `I${tail.toLowerCase()}`);
     const letters = s.replace(/[^\p{L}]/gu, '');
-    const isAllCaps = letters && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
-    if (!isAllCaps) {
+    const isAllCaps = letters.length > 1 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
+    if (isAllCaps) {
+        s = s.toLowerCase();
+        s = s.replace(/(^|[.!?…]\s+|\s—\s+)(\p{L})/gu, (m, pre, ch) => pre + ch.toUpperCase());
+        s = s.replace(/\bi\b/g, 'I').replace(/\bi('(?:m|ll|ve|d))\b/gi, (m, tail) => `I${tail.toLowerCase()}`);
+    } else {
         s = s.replace(/^([^\p{L}\p{N}]*)(\p{Ll})/u, (m, pre, ch) => pre + ch.toUpperCase());
+        s = s.replace(/([.!?…]\s+)(\p{Ll})/gu, (m, pre, ch) => pre + ch.toUpperCase());
     }
     return s;
 }
 
 function splitBubbles(text, maxWords = 5) {
     const words = String(text || '').replace(/\s+/g, ' ').trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    if (words.length <= maxWords + 1) return [words.join(' ')];
-    const chunks = Math.ceil(words.length / maxWords);
-    const per = Math.ceil(words.length / chunks);
+    const n = words.length;
+    if (!n) return [];
+    if (n <= maxWords + 1) return [words.join(' ')];
+    const chunks = Math.ceil(n / maxWords);
+    const target = n / chunks;
+    const dp = Array.from({ length: chunks + 1 }, () => new Array(n + 1).fill(Infinity));
+    const prev = Array.from({ length: chunks + 1 }, () => new Array(n + 1).fill(-1));
+    dp[0][0] = 0;
+    for (let k = 1; k <= chunks; k++) {
+        for (let j = 1; j <= n; j++) {
+            for (let i = Math.max(0, j - maxWords); i < j; i++) {
+                if (!Number.isFinite(dp[k - 1][i])) continue;
+                const cnt = j - i;
+                const before = words[i - 1] || '';
+                const punct = /[,.;:!?…]$/.test(before);
+                let cost = dp[k - 1][i] + Math.pow(cnt - target, 2);
+                if (cnt === 1 && n > 2) cost += 18;
+                if (i > 0) cost += punct ? -0.15 : 0.35;
+                if (cost < dp[k][j]) {
+                    dp[k][j] = cost;
+                    prev[k][j] = i;
+                }
+            }
+        }
+    }
+    if (!Number.isFinite(dp[chunks][n])) {
+        const per = Math.ceil(n / chunks);
+        const out = [];
+        for (let i = 0; i < n; i += per) out.push(words.slice(i, i + per).join(' '));
+        return out;
+    }
     const out = [];
-    for (let i = 0; i < words.length; i += per) out.push(words.slice(i, i + per).join(' '));
+    let j = n;
+    for (let k = chunks; k >= 1; k--) {
+        const i = prev[k][j];
+        out.unshift(words.slice(i, j).join(' '));
+        j = i;
+    }
     return out;
 }
 
@@ -216,7 +256,8 @@ function wrapBalanced(ctx, text, maxWidth, maxLines = 3) {
             const w = lineWidth(i, j);
             if (w > maxWidth && j > i) break;
             const slack = Math.max(0, maxWidth - w);
-            const lineCost = w > maxWidth ? 1e9 : slack * slack * (j === n - 1 ? 0.75 : 1);
+            const orphan = j === n - 1 && j === i && i > 0 && n > 2 ? maxWidth * maxWidth * 0.18 : 0;
+            const lineCost = (w > maxWidth ? 1e9 : slack * slack * (j === n - 1 ? 1.1 : 1)) + orphan;
             const rest = j === n - 1 ? { cost: 0, lines: [] } : solve(j + 1, left - 1);
             if (!Number.isFinite(rest.cost)) continue;
             const cost = lineCost + rest.cost;
@@ -237,6 +278,7 @@ function buildLyricLayout(ctx, text, opts = {}) {
     const {
         maxWidth = WIDTH - 120,
         maxLines = 2,
+        preferredLines = Math.min(2, maxLines),
         maxSize = 64,
         minSize = 22,
         family = ITALIC,
@@ -244,16 +286,32 @@ function buildLyricLayout(ctx, text, opts = {}) {
     } = opts;
     const clean = tidyLyric(text) || String(text || '').trim();
     ctx.save();
-    let size = Math.max(minSize, Math.round(maxSize));
-    let lines = [clean];
-    for (; size >= minSize; size -= 2) {
+    let chosen = null;
+    const singleFloor = Math.max(minSize, Math.round(maxSize * 0.68));
+    for (let size = maxSize; size >= singleFloor; size -= 2) {
         ctx.font = `${weight} ${size}px ${family}`;
-        const tried = wrapBalanced(ctx, clean, maxWidth, maxLines);
-        const widest = tried.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
-        lines = tried.length ? tried : [clean];
-        if (tried.length && widest <= maxWidth) break;
+        if (ctx.measureText(clean).width <= maxWidth) {
+            chosen = { size, lines: [clean] };
+            break;
+        }
     }
-    if (size < minSize) size = minSize;
+    if (!chosen) {
+        let fallback = null;
+        for (let size = maxSize; size >= minSize; size -= 2) {
+            ctx.font = `${weight} ${size}px ${family}`;
+            const tried = wrapBalanced(ctx, clean, maxWidth, maxLines);
+            const widest = tried.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+            if (!tried.length || widest > maxWidth) continue;
+            fallback = { size, lines: tried };
+            if (tried.length <= preferredLines) {
+                chosen = { size, lines: tried };
+                break;
+            }
+        }
+        if (!chosen) chosen = fallback || { size: minSize, lines: wrapBalanced(ctx, clean, maxWidth, maxLines) };
+    }
+    let size = chosen.size;
+    let lines = chosen.lines.length ? chosen.lines : [clean];
     ctx.font = `${weight} ${size}px ${family}`;
     lines = lines.map((l) => {
         if (ctx.measureText(l).width <= maxWidth) return l;
@@ -275,11 +333,17 @@ function buildLyricLayout(ctx, text, opts = {}) {
 
 function buildTimedLyric(ctx, text, start, end, opts = {}) {
     const layout = buildLyricLayout(ctx, text, opts);
-    const span = Math.max(0.24, (Number(end) || 0) - (Number(start) || 0));
-    const a = start + span * 0.08;
-    const b = start + span * 0.88;
+    const startSec = Number(start) || 0;
+    const endSec = Number(end) || 0;
+    const span = Math.max(0.24, endSec - startSec);
+    const a = startSec;
+    const b = Math.max(a + 0.12, Math.min(endSec - 0.08, startSec + span * 0.92));
     const wordsByLine = layout.lines.map((l) => l.split(/\s+/).filter(Boolean));
-    const total = wordsByLine.flat().reduce((n, w) => n + brat.syllableWeight(w), 0) || 1;
+    const weightOf = (w) => brat.syllableWeight(w)
+        + (/[,;:]$/.test(w) ? 0.35 : 0)
+        + (/[.!?…]$/.test(w) ? 0.65 : 0)
+        + (/[—–-]$/.test(w) ? 0.4 : 0);
+    const total = wordsByLine.flat().reduce((n, w) => n + weightOf(w), 0) || 1;
     let cum = 0;
     ctx.save();
     ctx.font = `${layout.weight} ${layout.size}px ${layout.family}`;
@@ -288,7 +352,7 @@ function buildTimedLyric(ctx, text, start, end, opts = {}) {
         let x = 0;
         const words = ws.map((w) => {
             const ww = ctx.measureText(w).width;
-            const sw = brat.syllableWeight(w);
+            const sw = weightOf(w);
             const wStart = a + (b - a) * (cum / total);
             cum += sw;
             const wEnd = a + (b - a) * (cum / total);
@@ -301,7 +365,7 @@ function buildTimedLyric(ctx, text, start, end, opts = {}) {
     });
     ctx.restore();
     const width = Math.max(...timedLines.map((l) => l.width), 0);
-    return { ...layout, timedLines, width, height: timedLines.length * layout.lineH, start, end };
+    return { ...layout, timedLines, width, height: timedLines.length * layout.lineH, start: startSec, end: endSec };
 }
 
 function drawTimedLyric(ctx, L, t, opts = {}) {
@@ -340,15 +404,15 @@ function drawTimedLyric(ctx, L, t, opts = {}) {
                 else wordAlpha = dim;
             } else {
                 if (t < w.start) continue;
-                wordAlpha = easeOutCubic(clamp((t - w.start) / 0.16));
+                wordAlpha = easeOutCubic(clamp((t - w.start + 0.04) / 0.11));
                 active = t >= w.start && t < w.end;
             }
             if (wordAlpha <= 0.003) continue;
             const since = Math.max(0, t - w.start);
             const rise = active
-                ? (1 - springOut(clamp(since / (mode === 'karaoke' ? 0.32 : 0.42)))) * L.size * (mode === 'karaoke' ? 0.16 : 0.3)
+                ? (1 - springOut(clamp(since / (mode === 'karaoke' ? 0.3 : 0.36)))) * L.size * (mode === 'karaoke' ? 0.08 : 0.14)
                 : 0;
-            const sc = active ? 1 + pop * (1 - easeOutCubic(clamp(since / 0.34))) : 1;
+            const sc = active ? 1 + pop * 0.6 * (1 - easeOutCubic(clamp(since / 0.42))) : 1;
             const wx = lx + w.x;
             const wy = ly + rise;
             if (echo && active) {
@@ -367,6 +431,11 @@ function drawTimedLyric(ctx, L, t, opts = {}) {
             if (active) {
                 ctx.shadowColor = accent;
                 ctx.shadowBlur = glow;
+                ctx.shadowOffsetY = 0;
+            } else if (glow > 0) {
+                ctx.shadowColor = 'rgba(0,0,0,.3)';
+                ctx.shadowBlur = L.size * 0.12;
+                ctx.shadowOffsetY = L.size * 0.025;
             }
             ctx.fillText(w.text, wx, wy);
             ctx.restore();
@@ -465,10 +534,11 @@ function analyzeEnergy(audioPath, clipStart, duration, fps) {
 }
 
 function energyAt(meta, t, kind = 'e') {
+    const damp = kind === 'k' ? 0.25 : 1;
     const en = meta?.energy;
     if (!en || !en.frames) {
         const w = 0.5 + 0.5 * Math.sin(Math.max(0, t) * 2.1);
-        return kind === 'k' ? 0.22 * w : 0.28 + 0.16 * w;
+        return (kind === 'k' ? 0.22 * w : 0.28 + 0.16 * w) * damp;
     }
     const arr = kind === 'k' ? en.k : en.e;
     const idx = Math.max(0, t) * en.fps;
@@ -476,7 +546,7 @@ function energyAt(meta, t, kind = 'e') {
     const frac = idx - i0;
     const a = arr[Math.max(0, Math.min(arr.length - 1, i0))] || 0;
     const b = arr[Math.max(0, Math.min(arr.length - 1, i0 + 1))] || a;
-    return a + (b - a) * frac;
+    return (a + (b - a) * frac) * damp;
 }
 
 function coverDraw(ctx, img, x, y, w, h, opts = {}) {
@@ -1134,6 +1204,82 @@ function drawIcon(ctx, type, x, y, size = 24, color = '#FFFFFF', opts = {}) {
             ctx.closePath();
             ctx.fill();
             break;
+        case 'tiktok':
+            ctx.beginPath();
+            ctx.ellipse(8.5, 17, 3.4, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(11.2, 17);
+            ctx.lineTo(11.2, 4.5);
+            ctx.quadraticCurveTo(13.4, 8.2, 18, 8.6);
+            ctx.lineTo(18, 12);
+            ctx.quadraticCurveTo(14.2, 11.7, 12, 9.6);
+            ctx.lineTo(12, 17);
+            ctx.closePath();
+            ctx.fill();
+            break;
+        case 'x':
+            ctx.lineWidth = Math.max(2.6, opts.lineWidth || 2);
+            ctx.beginPath();
+            ctx.moveTo(4, 4);
+            ctx.lineTo(20, 20);
+            ctx.moveTo(20, 4);
+            ctx.lineTo(4, 20);
+            ctx.stroke();
+            break;
+        case 'telegram':
+            ctx.beginPath();
+            ctx.moveTo(21, 3.5);
+            ctx.lineTo(3, 10.8);
+            ctx.lineTo(10.2, 13);
+            ctx.lineTo(12.6, 20.5);
+            ctx.closePath();
+            ctx.moveTo(21, 3.5);
+            ctx.lineTo(10.2, 13);
+            ctx.fill();
+            break;
+        case 'discord':
+            ctx.beginPath();
+            ctx.moveTo(6, 6.5);
+            ctx.quadraticCurveTo(12, 4.2, 18, 6.5);
+            ctx.quadraticCurveTo(21.4, 12, 18.6, 17.2);
+            ctx.quadraticCurveTo(15.4, 19.2, 14.4, 17.6);
+            ctx.lineTo(13.4, 16.6);
+            ctx.lineTo(10.6, 16.6);
+            ctx.lineTo(9.6, 17.6);
+            ctx.quadraticCurveTo(8.6, 19.2, 5.4, 17.2);
+            ctx.quadraticCurveTo(2.6, 12, 6, 6.5);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(9, 11.6, 1.5, 0, Math.PI * 2);
+            ctx.arc(15, 11.6, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        case 'soundcloud':
+            ctx.beginPath();
+            ctx.arc(8.5, 14.2, 4.2, Math.PI * 0.5, Math.PI * 1.75);
+            ctx.arc(12.5, 11.4, 5.2, Math.PI, Math.PI * 1.72);
+            ctx.arc(18.4, 14.4, 3.7, Math.PI * 1.4, Math.PI * 0.5);
+            ctx.lineTo(8.5, 18.2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(5, 20.5);
+            ctx.lineTo(5, 15.5);
+            ctx.moveTo(8, 20.5);
+            ctx.lineTo(8, 11.5);
+            ctx.moveTo(11, 20.5);
+            ctx.lineTo(11, 12.5);
+            ctx.stroke();
+            break;
+        case 'threads':
+            ctx.save();
+            ctx.font = `700 22px ${SANS}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('@', 12, 13);
+            ctx.restore();
+            break;
         default:
             break;
     }
@@ -1260,9 +1406,9 @@ function drawStack(ctx, t, scene, meta) {
 
     if (idx > 0) {
         const P = lines[idx - 1];
-        const xf = clamp(local / 0.48);
-        const gy = lerp(cy, 122, easeOutQuint(xf));
-        const gs = lerp(1, 0.56, clamp(xf));
+        const xf = clamp(local / 0.3);
+        const gy = 122;
+        const gs = 0.44;
         ctx.save();
         ctx.translate(cx, gy);
         ctx.scale(gs, gs);
@@ -1272,7 +1418,7 @@ function drawStack(ctx, t, scene, meta) {
             cy: gy,
             mode: 'reveal',
             accent: meta.accent,
-            alpha: lerp(1, 0.24, easeOutCubic(xf))
+            alpha: (1 - easeOutCubic(xf)) * 0.28
         });
         ctx.restore();
     }
@@ -1327,20 +1473,22 @@ function drawStack(ctx, t, scene, meta) {
 }
 
 function drawChatBubble(ctx, bubble, x, y, accent) {
-    const fill = bubble.kind === 'light' ? accent : '#2A2A32';
+    const isLight = bubble.kind === 'light';
+    const fill = isLight ? '#E9E9EB' : accent;
+    const ink = isLight ? '#111114' : '#FFFFFF';
     const r = 26;
     const corner = 9;
     const radii = bubble.side === 'left' ? [r, r, r, corner] : [r, r, corner, r];
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.20)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 5;
+    ctx.shadowColor = 'rgba(0,0,0,.16)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
     ctx.fillStyle = fill;
     roundRectPath(ctx, x, y, bubble.w, bubble.h, radii);
     ctx.fill();
     ctx.restore();
     ctx.save();
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = ink;
     ctx.font = `500 ${bubble.fontPx}px ${SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -1459,14 +1607,14 @@ function drawChat(ctx, t, scene, meta) {
         const h = 50;
         const x = side === 'left' ? 26 : WIDTH - 26 - w;
         const y = clipBottom - 10 - h;
-        const fill = side === 'left' ? blue : '#2A2A32';
+        const fill = side === 'left' ? '#E9E9EB' : blue;
         const radii = side === 'left' ? [26, 26, 26, 9] : [26, 26, 9, 26];
         ctx.save();
         ctx.globalAlpha = clamp((0.42 - (nextBubble.start - t)) / 0.14) * 0.92;
         ctx.fillStyle = fill;
         roundRectPath(ctx, x, y, w, h, radii);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.fillStyle = side === 'left' ? '#8E8E93' : 'rgba(255,255,255,.9)';
         for (let d = 0; d < 3; d++) {
             const bounce = Math.max(0, Math.sin((t * 7 + d * 0.6) % (Math.PI * 2))) * 3.5;
             ctx.beginPath();
@@ -1804,22 +1952,18 @@ function drawIg(ctx, t, scene, meta) {
         ctx.restore();
     }
 
-    const lyrics = scene.lyrics || [];
-    let idx = -1;
-    for (let i = 0; i < lyrics.length; i++) if (t >= lyrics[i].start) idx = i;
-    const L = idx >= 0 ? lyrics[idx] : lyrics[0];
+    const { lyric: L } = activeLyricOf(scene, t);
     if (L) {
-        drawTimedLyric(ctx, L, t, {
+        drawLyricCrossfade(ctx, scene, t, {
             cx: cardX + 28,
-            cy: cardY + cardH - 28 - L.height / 2,
             align: 'left',
             mode: 'reveal',
             accent: meta.accent,
             color: '#FFFFFF',
             glow: 18,
             echo: meta.accent,
-            pop: 0.06
-        });
+            pop: 0.055
+        }, (line) => cardY + cardH - 28 - line.height / 2);
         const segP = clamp((t - L.start) / Math.max(0.2, L.end - L.start));
         ctx.fillStyle = 'rgba(255,255,255,.2)';
         ctx.fillRect(cardX, cardY + cardH - 4, cardW, 4);
@@ -1921,12 +2065,9 @@ function drawYt(ctx, t, scene, meta) {
     drawIcon(ctx, 'cast', 642, 30, 25, '#FFFFFF');
     drawIcon(ctx, 'search', 688, 30, 26, '#FFFFFF');
 
-    const lyrics = scene.lyrics || [];
-    let idx = -1;
-    for (let i = 0; i < lyrics.length; i++) if (t >= lyrics[i].start) idx = i;
-    const L = idx >= 0 ? lyrics[idx] : lyrics[0];
+    const { lyric: L } = activeLyricOf(scene, t);
     if (L) {
-        drawTimedLyric(ctx, L, t, {
+        drawLyricCrossfade(ctx, scene, t, {
             cx: WIDTH / 2,
             cy: 202,
             mode: 'reveal',
@@ -1934,7 +2075,7 @@ function drawYt(ctx, t, scene, meta) {
             color: '#FFFFFF',
             glow: 16,
             echo: meta.accent,
-            pop: 0.06
+            pop: 0.055
         });
     }
     const cur = (meta.clipOffset || 0) + t;
@@ -2092,19 +2233,16 @@ function drawSpotify(ctx, t, scene, meta) {
     drawIcon(ctx, 'heart', 0, 0, 22, g);
     ctx.restore();
 
-    const lyrics = scene.lyrics || [];
-    let idx = -1;
-    for (let i = 0; i < lyrics.length; i++) if (t >= lyrics[i].start) idx = i;
-    const L = idx >= 0 ? lyrics[idx] : lyrics[0];
+    const { lyric: L } = activeLyricOf(scene, t);
     if (L) {
-        drawTimedLyric(ctx, L, t, {
+        drawLyricCrossfade(ctx, scene, t, {
             cx: WIDTH / 2,
             cy: 390,
             mode: 'karaoke',
             accent: g,
             color: '#FFFFFF',
             glow: 16,
-            pop: 0.05,
+            pop: 0.045,
             dim: 0.3,
             underline: true
         });
@@ -2279,6 +2417,956 @@ function drawComments(ctx, t, scene, meta) {
     ctx.restore();
 }
 
+function activeLyricOf(scene, t) {
+    const lyrics = scene.lyrics || [];
+    if (!lyrics.length) return { lyric: null, index: -1 };
+    let index = 0;
+    for (let i = 0; i < lyrics.length; i++) {
+        if (t >= lyrics[i].start) index = i;
+    }
+    return { lyric: lyrics[index], index };
+}
+
+function drawLyricCrossfade(ctx, scene, t, opts, cyFor = null) {
+    const lyrics = scene.lyrics || [];
+    if (!lyrics.length) return null;
+    const { lyric, index } = activeLyricOf(scene, t);
+    if (!lyric) return null;
+    const since = Math.max(0, t - lyric.start);
+    const baseAlpha = opts.alpha === undefined ? 1 : opts.alpha;
+    const paint = (L, mul, offsetY = 0) => {
+        const o = { ...opts, alpha: baseAlpha * mul };
+        const baseCy = cyFor ? cyFor(L) : opts.cy;
+        if (baseCy !== undefined) o.cy = baseCy + offsetY;
+        drawTimedLyric(ctx, L, t, o);
+    };
+    if (index > 0 && since < 0.15) {
+        const q = clamp(since / 0.15);
+        paint(lyrics[index - 1], 1 - easeOutCubic(q), -10 * easeOutCubic(q));
+    }
+    paint(lyric, 1);
+    return lyric;
+}
+
+function clipProgressAt(meta, t) {
+    const cur = (meta.clipOffset || 0) + t;
+    const total = meta.clipEnd || (cur + (meta.durationSec || 0));
+    return total > 0 ? clamp(cur / total) : 0;
+}
+
+function drawProgressLine(ctx, x, y, w, p, fg, bg, h = 3) {
+    ctx.save();
+    ctx.fillStyle = bg;
+    roundRectPath(ctx, x, y, w, h, h / 2);
+    ctx.fill();
+    ctx.fillStyle = fg;
+    roundRectPath(ctx, x, y, Math.max(h, w * clamp(p)), h, h / 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawVerifiedBadge(ctx, x, y, size, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(1.5, size * 0.13);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - size * 0.2, y + size * 0.01);
+    ctx.lineTo(x - size * 0.05, y + size * 0.16);
+    ctx.lineTo(x + size * 0.22, y - size * 0.14);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawTiktok(ctx, t, scene, meta) {
+    const kick = energyAt(meta, t, 'k');
+    ctx.fillStyle = '#030303';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (meta.artImg) {
+        ctx.save();
+        coverDraw(ctx, meta.artImg, 0, 0, WIDTH, HEIGHT, {
+            zoom: 1.08 + 0.055 * Math.sin(t * 0.33) + 0.015 * kick,
+            ox: 0.5 + 0.045 * Math.sin(t * 0.27 + scene.seed % 5),
+            oy: 0.42 + 0.03 * Math.cos(t * 0.21)
+        });
+        ctx.restore();
+    } else {
+        drawArtBackdrop(ctx, meta, t, {});
+    }
+    const top = ctx.createLinearGradient(0, 0, 0, 150);
+    top.addColorStop(0, 'rgba(0,0,0,.68)');
+    top.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, WIDTH, 150);
+    const bottom = ctx.createLinearGradient(0, 260, 0, HEIGHT);
+    bottom.addColorStop(0, 'rgba(0,0,0,0)');
+    bottom.addColorStop(0.5, 'rgba(0,0,0,.58)');
+    bottom.addColorStop(1, 'rgba(0,0,0,.92)');
+    ctx.fillStyle = bottom;
+    ctx.fillRect(0, 260, WIDTH, HEIGHT - 260);
+    const side = ctx.createLinearGradient(WIDTH - 170, 0, WIDTH, 0);
+    side.addColorStop(0, 'rgba(0,0,0,0)');
+    side.addColorStop(1, 'rgba(0,0,0,.32)');
+    ctx.fillStyle = side;
+    ctx.fillRect(WIDTH - 170, 130, 170, 330);
+
+    drawIcon(ctx, 'back', 34, 34, 24, '#FFFFFF', { lineWidth: 2.4 });
+    drawText(ctx, 'Mengikuti', 302, 35, { size: 16, family: SANS, weight: 500, color: 'rgba(255,255,255,.62)', align: 'center' });
+    drawText(ctx, 'Untuk Kamu', 426, 35, { size: 17, family: BOLD, weight: 700, color: '#FFFFFF', align: 'center' });
+    drawPill(ctx, 392, 49, 68, 3, { fill: '#FFFFFF', radius: 2 });
+    drawIcon(ctx, 'search', 684, 34, 25, '#FFFFFF', { lineWidth: 2.2 });
+
+    const railX = 660;
+    if (meta.artImg && coverDraw(ctx, meta.artImg, railX - 23, 174, 46, 46, { radius: 23, zoom: 1.06 })) {
+        /* avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(railX, 197, 23, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(railX, 197, 24.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#FE2C55';
+    ctx.beginPath();
+    ctx.arc(railX, 222, 10, 0, Math.PI * 2);
+    ctx.fill();
+    drawIcon(ctx, 'plus', railX, 222, 13, '#FFFFFF', { lineWidth: 2.4 });
+
+    const actions = [
+        { icon: 'heart', y: 278, color: '#FF3B5C', count: formatCompact(scene.likes) },
+        { icon: 'comment', y: 340, color: '#FFFFFF', count: formatCompact(scene.comments) },
+        { icon: 'bookmark', y: 402, color: '#FFFFFF', count: formatCompact(scene.saves) },
+        { icon: 'share', y: 464, color: '#FFFFFF', count: formatCompact(scene.shares) }
+    ];
+    for (const a of actions) {
+        ctx.save();
+        ctx.translate(railX, a.y);
+        ctx.scale(1 + 0.07 * kick, 1 + 0.07 * kick);
+        drawIcon(ctx, a.icon, 0, 0, 33, a.color, { lineWidth: 2 });
+        ctx.restore();
+        drawText(ctx, a.count, railX, a.y + 25, { size: 12, family: SANS, weight: 600, color: '#FFFFFF', align: 'center' });
+    }
+
+    ctx.save();
+    ctx.translate(railX, 520);
+    ctx.fillStyle = '#111111';
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+    const discAng = t * 1.5;
+    ctx.save();
+    ctx.rotate(discAng);
+    if (meta.artImg && coverDraw(ctx, meta.artImg, -14, -14, 28, 28, { radius: 14, zoom: 1.05 })) {
+        /* spinning disc */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = '#111111';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+
+    drawLyricCrossfade(ctx, scene, t, {
+        cx: 36,
+        align: 'left',
+        mode: 'reveal',
+        accent: '#FE2C55',
+        color: '#FFFFFF',
+        glow: 16,
+        echo: '#25F4EE',
+        pop: 0.055
+    }, (L) => 416 - L.height / 2);
+    drawText(ctx, `@${meta.handle}`, 36, 448, { size: 20, family: BOLD, weight: 700, color: '#FFFFFF', glow: 8, glowColor: 'rgba(0,0,0,.6)' });
+    drawText(ctx, '#mograph #lirik #fyp', 36, 474, { size: 16, family: SANS, weight: 600, color: 'rgba(255,255,255,.9)' });
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(36, 494, 566, 28);
+    ctx.clip();
+    drawIcon(ctx, 'tiktok', 45, 508, 15, '#FFFFFF');
+    const track = `♪ ${meta.displayTitle}${meta.displayArtist ? ` — ${meta.displayArtist}` : ''}   ·   ${meta.brandWord}`;
+    ctx.font = `500 15px ${SANS}`;
+    const tw = ctx.measureText(track).width;
+    const span = Math.max(180, tw + 40);
+    const scroll = (t * 46) % span;
+    drawText(ctx, track, 64 - scroll, 509, { size: 15, family: SANS, weight: 500, color: '#FFFFFF' });
+    drawText(ctx, track, 64 - scroll + span, 509, { size: 15, family: SANS, weight: 500, color: '#FFFFFF' });
+    ctx.restore();
+    drawProgressLine(ctx, 0, HEIGHT - 3, WIDTH, clipProgressAt(meta, t), 'rgba(255,255,255,.92)', 'rgba(255,255,255,.24)', 3);
+}
+
+function drawX(ctx, t, scene, meta) {
+    const kick = energyAt(meta, t, 'k');
+    const blue = meta.customAccent ? meta.accent : '#1D9BF0';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    const glow = ctx.createRadialGradient(610, 40, 10, 610, 40, 360);
+    glow.addColorStop(0, rgba(blue, 0.13));
+    glow.addColorStop(1, rgba(blue, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    drawIcon(ctx, 'back', 34, 34, 24, '#E7E9EA', { lineWidth: 2.2 });
+    drawText(ctx, 'Post', 308, 35, { size: 19, family: BOLD, weight: 700, color: '#E7E9EA' });
+    drawIcon(ctx, 'x', 686, 35, 21, '#E7E9EA', { lineWidth: 2.5 });
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(0, 62, WIDTH, 1);
+
+    const avX = 58;
+    const avY = 102;
+    if (meta.artImg && coverDraw(ctx, meta.artImg, avX - 23, avY - 23, 46, 46, { radius: 23, zoom: 1.06 + 0.02 * kick })) {
+        /* avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(avX, avY, 23, 0, Math.PI * 2);
+        ctx.fill();
+        drawText(ctx, (meta.handle[0] || 'M').toUpperCase(), avX, avY + 1, { size: 21, family: BOLD, weight: 700, align: 'center' });
+    }
+    drawText(ctx, meta.brandWord || 'IsseiMD', 94, 92, { size: 18, family: BOLD, weight: 700, color: '#E7E9EA' });
+    ctx.font = `700 18px ${BOLD}`;
+    const nameW = Math.min(ctx.measureText(meta.brandWord || 'IsseiMD').width, 360);
+    const badgeX = 94 + nameW + 22;
+    if (!meta.customAccent) drawVerifiedBadge(ctx, badgeX, 92, 16, blue);
+    else drawText(ctx, '✓', badgeX, 92, { size: 16, family: SANS, weight: 700, color: blue, align: 'center' });
+    drawText(ctx, `@${meta.handle}`, 94, 115, { size: 15, family: SANS, color: '#71767B' });
+    drawIcon(ctx, 'dots', 684, 102, 22, '#71767B');
+
+    drawLyricCrossfade(ctx, scene, t, {
+        cx: 36,
+        cy: 250,
+        align: 'left',
+        mode: 'reveal',
+        accent: blue,
+        color: '#F7F9F9',
+        glow: 10,
+        echo: null,
+        pop: 0.035
+    });
+
+    drawText(ctx, `2j · ${formatCompact(scene.views)} Views`, 36, 372, { size: 14, family: SANS, color: '#71767B' });
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(36, 392, WIDTH - 72, 1);
+    const stats = [
+        [`${formatCompact(scene.reposts)}`, 'Reposts'],
+        [`${formatCompact(scene.likes)}`, 'Likes'],
+        [`${formatCompact(scene.replies)}`, 'Balasan']
+    ];
+    let sx = 36;
+    for (const [num, label] of stats) {
+        drawText(ctx, num, sx, 414, { size: 14, family: BOLD, weight: 700, color: '#E7E9EA' });
+        const nw = (() => { ctx.save(); ctx.font = `700 14px ${BOLD}`; const w = ctx.measureText(num).width; ctx.restore(); return w; })();
+        drawText(ctx, label, sx + nw + 5, 414, { size: 14, family: SANS, color: '#71767B' });
+        ctx.save();
+        ctx.font = `400 14px ${SANS}`;
+        sx += nw + 5 + ctx.measureText(label).width + 22;
+        ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(36, 434, WIDTH - 72, 1);
+
+    const actions = [
+        { icon: 'comment', x: 78, color: '#71767B', count: formatCompact(scene.replies) },
+        { icon: 'repeat', x: 206, color: '#00BA7C', count: formatCompact(scene.reposts) },
+        { icon: 'heart', x: 338, color: '#F91880', count: formatCompact(scene.likes) },
+        { icon: 'bookmark', x: 468, color: '#71767B', count: null },
+        { icon: 'share', x: 592, color: '#71767B', count: null }
+    ];
+    for (const a of actions) {
+        ctx.save();
+        ctx.translate(a.x, 470);
+        ctx.scale(1 + 0.06 * kick, 1 + 0.06 * kick);
+        drawIcon(ctx, a.icon, 0, 0, 23, a.color, { lineWidth: 1.9 });
+        ctx.restore();
+        if (a.count) drawText(ctx, a.count, a.x + 20, 471, { size: 13, family: SANS, color: '#71767B' });
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(0, 496, WIDTH, 1);
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 36, 510, 32, 32, { radius: 16, zoom: 1.06 })) {
+        /* reply avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(52, 526, 16, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    drawPill(ctx, 82, 506, 486, 40, { fill: 'rgba(0,0,0,0)', stroke: '#2F3336', radius: 20, lineWidth: 1.5 });
+    drawText(ctx, 'Post your reply', 104, 526, { size: 16, family: SANS, color: '#71767B' });
+    drawPill(ctx, 584, 506, 100, 40, { fill: blue, radius: 20 });
+    drawText(ctx, 'Reply', 634, 526, { size: 15, family: BOLD, weight: 700, color: '#FFFFFF', align: 'center' });
+}
+
+function drawTelegramBubble(ctx, b, x, y) {
+    const outgoing = b.side === 'right';
+    const fill = outgoing ? '#2B5278' : '#182533';
+    const radii = outgoing ? [18, 18, 5, 18] : [18, 18, 18, 5];
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.38)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = fill;
+    roundRectPath(ctx, x, y, b.w, b.h, radii);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `400 ${b.fontPx}px ${SANS}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < b.lines.length; i++) {
+        ctx.fillText(b.lines[i], x + 20, y + 15 + b.lineH / 2 + i * b.lineH);
+    }
+    const ty = y + b.h - 14;
+    ctx.fillStyle = 'rgba(255,255,255,.56)';
+    ctx.font = `400 12px ${SANS}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(b.time, x + b.w - (outgoing ? 32 : 14), ty);
+    ctx.restore();
+    if (outgoing) drawIcon(ctx, 'checks', x + b.w - 18, ty - 1, 17, '#64B5EF', { lineWidth: 2.1 });
+}
+
+function drawTelegram(ctx, t, scene, meta) {
+    ctx.fillStyle = '#0E1621';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (meta.artBlur) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        coverDraw(ctx, meta.artBlur, 0, 0, WIDTH, HEIGHT, {
+            zoom: 1.12,
+            ox: 0.5 + 0.02 * Math.sin(t * 0.1),
+            oy: 0.5 + 0.015 * Math.cos(t * 0.08)
+        });
+        ctx.restore();
+        ctx.fillStyle = 'rgba(14,22,33,.78)';
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+    drawWaDoodle(ctx);
+    const kick = energyAt(meta, t, 'k');
+    const glow = ctx.createRadialGradient(WIDTH / 2, 120, 20, WIDTH / 2, 120, WIDTH * 0.7);
+    glow.addColorStop(0, rgba('#2AABEE', 0.12 + 0.05 * kick));
+    glow.addColorStop(1, rgba('#2AABEE', 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const headerH = 98;
+    ctx.fillStyle = '#17212B';
+    ctx.fillRect(0, 0, WIDTH, headerH);
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    ctx.fillRect(0, headerH - 1, WIDTH, 1);
+    drawIcon(ctx, 'back', 34, 49, 27, '#FFFFFF', { lineWidth: 2.3 });
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 64, 24, 50, 50, { radius: 25, zoom: 1.06 })) {
+        /* avatar */
+    } else {
+        ctx.fillStyle = '#2B5278';
+        ctx.beginPath();
+        ctx.arc(89, 49, 25, 0, Math.PI * 2);
+        ctx.fill();
+        drawText(ctx, (meta.handle[0] || 'M').toUpperCase(), 89, 50, { size: 23, family: BOLD, weight: 700, align: 'center' });
+    }
+    drawText(ctx, clipText(meta.contactName, 22), 128, 39, { size: 24, family: BOLD, weight: 700, color: '#FFFFFF' });
+    drawText(ctx, 'online', 128, 64, { size: 15, family: SANS, color: '#7D8E98' });
+    drawIcon(ctx, 'search', 606, 49, 25, '#FFFFFF', { lineWidth: 2 });
+    drawIcon(ctx, 'phone', 670, 49, 23, '#FFFFFF', { lineWidth: 2 });
+
+    drawPill(ctx, WIDTH / 2 - 46, 114, 92, 27, { fill: 'rgba(23,33,43,.92)', radius: 8 });
+    drawText(ctx, 'Hari ini', WIDTH / 2, 127.5, { size: 13, family: SANS, weight: 600, color: '#7D8E98', align: 'center' });
+
+    const clipTop = 152;
+    const clipBottom = HEIGHT - 96;
+    const bubbles = scene.bubbles || [];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, clipTop, WIDTH, clipBottom - clipTop);
+    ctx.clip();
+    const visible = bubbles.filter((b) => t >= b.start);
+    let yBottom = clipBottom - 4;
+    const ys = new Map();
+    for (let i = visible.length - 1; i >= 0; i--) {
+        const b = visible[i];
+        yBottom -= b.h;
+        ys.set(b, yBottom);
+        yBottom -= 11;
+    }
+    let nextBubble = null;
+    for (const b of bubbles) {
+        if (t < b.start) { nextBubble = b; break; }
+    }
+    const showTyping = nextBubble && nextBubble.start - t <= 0.5 && nextBubble.start - t > 0.02;
+    for (let i = 0; i < visible.length; i++) {
+        const b = visible[i];
+        let push = 0;
+        for (let j = i + 1; j < visible.length; j++) {
+            const later = visible[j];
+            push += (later.h + 11) * (1 - easeOutQuint(clamp((t - later.start) / 0.36)));
+        }
+        const local = t - b.start;
+        const appear = easeOutQuint(clamp(local / 0.22));
+        const scale = 0.78 + 0.22 * springOut(clamp(local / 0.4));
+        const rise = (1 - appear) * 22;
+        const x = b.side === 'left' ? 14 : WIDTH - 14 - b.w;
+        const y = ys.get(b) + push + rise;
+        const anchorX = b.side === 'left' ? x + 28 : x + b.w - 28;
+        ctx.save();
+        ctx.globalAlpha = clamp(local / 0.12);
+        ctx.translate(anchorX, y + b.h);
+        ctx.scale(scale, scale);
+        ctx.translate(-anchorX, -(y + b.h));
+        drawTelegramBubble(ctx, b, x, y);
+        ctx.restore();
+    }
+    if (showTyping) {
+        const side = nextBubble.side;
+        const w = 70;
+        const h = 44;
+        const x = side === 'left' ? 14 : WIDTH - 14 - w;
+        const y = clipBottom - 4 - h;
+        const fill = side === 'right' ? '#2B5278' : '#182533';
+        const radii = side === 'right' ? [18, 18, 5, 18] : [18, 18, 18, 5];
+        ctx.save();
+        ctx.globalAlpha = clamp((0.5 - (nextBubble.start - t)) / 0.16) * 0.94;
+        ctx.fillStyle = fill;
+        roundRectPath(ctx, x, y, w, h, radii);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.86)';
+        for (let d = 0; d < 3; d++) {
+            const bounce = Math.max(0, Math.sin((t * 7 + d * 0.6) % (Math.PI * 2))) * 3.3;
+            ctx.beginPath();
+            ctx.arc(x + 24 + d * 11, y + h / 2 - bounce, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+    ctx.restore();
+
+    const barTop = HEIGHT - 86;
+    ctx.fillStyle = '#17212B';
+    ctx.fillRect(0, barTop, WIDTH, HEIGHT - barTop);
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    ctx.fillRect(0, barTop, WIDTH, 1);
+    drawIcon(ctx, 'plus', 32, barTop + 42, 26, '#7D8E98', { lineWidth: 2 });
+    const pillX = 60;
+    const pillY = barTop + 16;
+    const pillW = WIDTH - 60 - 76;
+    const pillH = 48;
+    drawPill(ctx, pillX, pillY, pillW, pillH, { fill: '#242F3D', radius: 24 });
+    drawText(ctx, 'Message', pillX + 22, pillY + 25, { size: 18, family: SANS, color: '#7D8E98' });
+    drawIcon(ctx, 'emoji', pillX + pillW - 58, pillY + 24, 23, '#7D8E98');
+    drawIcon(ctx, 'mic', pillX + pillW - 24, pillY + 24, 23, '#7D8E98', { lineWidth: 1.8 });
+    drawIcon(ctx, 'camera', 688, barTop + 42, 25, '#7D8E98', { lineWidth: 1.8 });
+}
+
+function drawDiscord(ctx, t, scene, meta) {
+    const kick = energyAt(meta, t, 'k');
+    ctx.fillStyle = '#313338';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = '#1E1F22';
+    ctx.fillRect(0, 0, 64, HEIGHT);
+    ctx.fillStyle = '#2B2D31';
+    ctx.fillRect(64, 0, 148, HEIGHT);
+
+    drawPill(ctx, 15, 24, 40, 40, { fill: '#313338', radius: 14 });
+    drawIcon(ctx, 'discord', 35, 44, 25, '#FFFFFF', { lineWidth: 1.8 });
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.fillRect(18, 74, 32, 1);
+    drawPill(ctx, 0, 94, 4, 30, { fill: '#FFFFFF', radius: 2 });
+    drawPill(ctx, 12, 90, 44, 44, { fill: '#5865F2', radius: 15 });
+    drawIcon(ctx, 'music', 34, 112, 23, '#FFFFFF', { lineWidth: 2 });
+    drawPill(ctx, 12, 150, 44, 44, { fill: '#36393F', radius: 15 });
+    drawText(ctx, 'I', 34, 172, { size: 19, family: BOLD, weight: 700, color: '#DCDDDE', align: 'center' });
+    drawPill(ctx, 12, 210, 44, 44, { fill: '#2B2D31', radius: 22 });
+    drawIcon(ctx, 'plus', 34, 232, 21, '#3BA55D', { lineWidth: 2.2 });
+
+    drawText(ctx, 'IsseiMD Server', 78, 32, { size: 15, family: BOLD, weight: 700, color: '#F2F3F5' });
+    ctx.strokeStyle = '#949BA4';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(188, 27);
+    ctx.lineTo(194, 33);
+    ctx.lineTo(188, 39);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    ctx.fillRect(78, 54, 118, 1);
+    drawText(ctx, 'INFORMASI', 80, 76, { size: 11, family: SANS, weight: 700, color: '#949BA4' });
+    const channels = [
+        { name: 'umum', y: 102 },
+        { name: 'musik', y: 138, active: true },
+        { name: 'request', y: 174 },
+        { name: 'lirik', y: 210 }
+    ];
+    for (const c of channels) {
+        if (c.active) drawPill(ctx, 70, c.y - 16, 136, 32, { fill: 'rgba(255,255,255,.09)', radius: 5 });
+        drawText(ctx, '#', 86, c.y, { size: 17, family: SANS, weight: 600, color: c.active ? '#FFFFFF' : '#949BA4' });
+        drawText(ctx, c.name, 104, c.y, { size: 15, family: SANS, weight: c.active ? 600 : 500, color: c.active ? '#FFFFFF' : '#949BA4' });
+    }
+    drawText(ctx, 'VOICE', 80, 262, { size: 11, family: SANS, weight: 700, color: '#949BA4' });
+    drawIcon(ctx, 'music', 90, 292, 14, '#949BA4');
+    drawText(ctx, 'Musik 24/7', 102, 292, { size: 14, family: SANS, color: '#949BA4' });
+    drawIcon(ctx, 'music', 90, 322, 14, '#949BA4');
+    drawText(ctx, 'Lounge', 102, 322, { size: 14, family: SANS, color: '#949BA4' });
+
+    ctx.fillStyle = '#232428';
+    ctx.fillRect(64, 488, 148, 64);
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 78, 500, 36, 36, { radius: 18, zoom: 1.06 })) {
+        /* user avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(96, 518, 18, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    drawText(ctx, meta.brandWord || 'IsseiMD', 122, 512, { size: 13, family: BOLD, weight: 700, color: '#F2F3F5' });
+    drawText(ctx, '#1234', 122, 529, { size: 11, family: SANS, color: '#949BA4' });
+    drawIcon(ctx, 'mic', 174, 519, 17, '#949BA4', { lineWidth: 1.7 });
+    drawIcon(ctx, 'menu', 198, 519, 17, '#949BA4', { lineWidth: 1.7 });
+
+    ctx.fillStyle = '#313338';
+    ctx.fillRect(212, 0, WIDTH - 212, HEIGHT);
+    drawText(ctx, '#', 230, 27, { size: 21, family: SANS, weight: 600, color: '#949BA4' });
+    drawText(ctx, 'musik', 246, 27, { size: 17, family: BOLD, weight: 700, color: '#F2F3F5' });
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.fillRect(302, 17, 1, 20);
+    drawText(ctx, 'mendengarkan bareng', 314, 27, { size: 14, family: SANS, color: '#949BA4' });
+    drawIcon(ctx, 'bell', 626, 27, 21, '#B5BAC1', { lineWidth: 1.8 });
+    drawIcon(ctx, 'bookmark', 666, 27, 21, '#B5BAC1', { lineWidth: 1.8 });
+    drawIcon(ctx, 'search', 700, 27, 20, '#B5BAC1', { lineWidth: 2 });
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.fillRect(212, 54, WIDTH - 212, 1);
+
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 234, 78, 42, 42, { radius: 21, zoom: 1.06 })) {
+        /* bot avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(255, 99, 21, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    drawText(ctx, 'Mograph', 288, 88, { size: 16, family: BOLD, weight: 700, color: '#F2F3F5' });
+    ctx.font = `700 16px ${BOLD}`;
+    const botW = ctx.measureText('Mograph').width;
+    drawPill(ctx, 288 + botW + 8, 79, 36, 17, { fill: '#5865F2', radius: 4 });
+    drawText(ctx, 'BOT', 288 + botW + 26, 87.5, { size: 10, family: BOLD, weight: 700, color: '#FFFFFF', align: 'center' });
+    drawText(ctx, 'Hari ini pukul 20.14', 288 + botW + 52, 88, { size: 12, family: SANS, color: '#949BA4' });
+    drawText(ctx, 'Sekarang memutar:', 288, 112, { size: 14, family: SANS, color: '#DCDDDE' });
+    drawIcon(ctx, 'music', 678, 88, 18, '#949BA4', { lineWidth: 1.7 });
+
+    const ex = 288;
+    const ey = 132;
+    const ew = 396;
+    const eh = 284;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.28)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#2B2D31';
+    roundRectPath(ctx, ex, ey, ew, eh, 6);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    roundRectPath(ctx, ex, ey, ew, eh, 6);
+    ctx.clip();
+    ctx.fillStyle = meta.accent;
+    ctx.fillRect(ex, ey, 4, eh);
+    ctx.restore();
+    drawText(ctx, 'NOW PLAYING', ex + 18, ey + 18, { size: 11, family: BOLD, weight: 700, color: meta.accent });
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ex + 18, ey + 30, 278, 58);
+    ctx.clip();
+    drawText(ctx, meta.displayTitle || meta.brandWord, ex + 18, ey + 44, { size: 18, family: BOLD, weight: 700, color: '#FFFFFF' });
+    drawText(ctx, meta.displayArtist || 'IsseiMD', ex + 18, ey + 66, { size: 13, family: SANS, color: '#B5BAC1' });
+    ctx.restore();
+    drawText(ctx, 'Single · 2026', ex + 18, ey + 86, { size: 12, family: SANS, color: '#949BA4' });
+    if (meta.artImg && coverDraw(ctx, meta.artImg, ex + ew - 88, ey + 16, 72, 72, { radius: 6, zoom: 1.05 })) {
+        /* embed thumbnail */
+    } else {
+        ctx.fillStyle = meta.accent;
+        roundRectPath(ctx, ex + ew - 88, ey + 16, 72, 72, 6);
+        ctx.fill();
+    }
+    drawLyricCrossfade(ctx, scene, t, {
+        cx: ex + ew / 2,
+        cy: ey + 168,
+        align: 'center',
+        mode: 'reveal',
+        accent: meta.accent,
+        color: '#FFFFFF',
+        glow: 12,
+        echo: null,
+        pop: 0.045
+    });
+    const prog = clipProgressAt(meta, t);
+    drawProgressLine(ctx, ex + 18, ey + 242, ew - 36, prog, meta.accent, 'rgba(255,255,255,.16)', 4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(ex + 18 + (ew - 36) * prog, ey + 244, 4.5 + 1.5 * kick, 0, Math.PI * 2);
+    ctx.fill();
+    const cur = (meta.clipOffset || 0) + t;
+    const total = meta.clipEnd || cur;
+    drawText(ctx, bv.formatClock(cur), ex + 18, ey + 260, { size: 11, family: SANS, color: '#949BA4' });
+    drawText(ctx, bv.formatClock(total), ex + ew - 18, ey + 260, { size: 11, family: SANS, color: '#949BA4', align: 'right' });
+
+    drawPill(ctx, ex, 430, 84, 28, { fill: '#2B2D31', radius: 8, stroke: 'rgba(255,255,255,.06)', lineWidth: 1 });
+    drawIcon(ctx, 'heart', ex + 18, 444, 15, '#EB459E');
+    drawText(ctx, '24', ex + 34, 444, { size: 13, family: SANS, weight: 600, color: '#DCDDDE' });
+    drawPill(ctx, ex + 92, 430, 76, 28, { fill: '#2B2D31', radius: 8, stroke: 'rgba(255,255,255,.06)', lineWidth: 1 });
+    drawIcon(ctx, 'comment', ex + 110, 444, 14, '#949BA4');
+    drawText(ctx, '6', ex + 126, 444, { size: 13, family: SANS, weight: 600, color: '#DCDDDE' });
+
+    ctx.fillStyle = '#383A40';
+    roundRectPath(ctx, 228, 486, 462, 44, 8);
+    ctx.fill();
+    drawIcon(ctx, 'plus', 252, 508, 20, '#B5BAC1', { lineWidth: 2 });
+    drawText(ctx, 'Kirim pesan ke #musik', 274, 508, { size: 14, family: SANS, color: '#949BA4' });
+    drawIcon(ctx, 'emoji', 640, 508, 20, '#B5BAC1');
+    drawIcon(ctx, 'mic', 672, 508, 19, '#B5BAC1', { lineWidth: 1.8 });
+}
+
+function drawApple(ctx, t, scene, meta) {
+    const kick = energyAt(meta, t, 'k');
+    const accent = meta.customAccent ? meta.accent : '#FA243C';
+    ctx.fillStyle = '#0A0A0C';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (meta.artBlur) {
+        ctx.save();
+        ctx.globalAlpha = 0.82;
+        coverDraw(ctx, meta.artBlur, 0, 0, WIDTH, HEIGHT, {
+            zoom: 1.16 + 0.025 * Math.sin(t * 0.16),
+            ox: 0.5 + 0.025 * Math.sin(t * 0.13),
+            oy: 0.5 + 0.02 * Math.cos(t * 0.11)
+        });
+        ctx.restore();
+    }
+    const shade = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    shade.addColorStop(0, 'rgba(8,8,12,.62)');
+    shade.addColorStop(0.45, 'rgba(8,8,12,.38)');
+    shade.addColorStop(1, 'rgba(8,8,12,.86)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    const glow = ctx.createRadialGradient(WIDTH / 2, 260, 40, WIDTH / 2, 260, 380);
+    glow.addColorStop(0, rgba(accent, 0.1 + 0.04 * kick));
+    glow.addColorStop(1, rgba(accent, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 30, 24, 32, 32, { radius: 7, zoom: 1.05 })) {
+        /* mini art */
+    } else {
+        ctx.fillStyle = accent;
+        roundRectPath(ctx, 30, 24, 32, 32, 7);
+        ctx.fill();
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(74, 14, 500, 44);
+    ctx.clip();
+    drawText(ctx, meta.displayTitle || meta.brandWord, 74, 33, { size: 14, family: BOLD, weight: 700, color: '#FFFFFF' });
+    drawText(ctx, meta.displayArtist || 'IsseiMD', 74, 50, { size: 12, family: SANS, color: 'rgba(255,255,255,.62)' });
+    ctx.restore();
+    drawText(ctx, 'Lyrics', 688, 39, { size: 14, family: BOLD, weight: 700, color: accent, align: 'right' });
+
+    const { index } = activeLyricOf(scene, t);
+    const lyrics = scene.lyrics || [];
+    const drawContextLine = (L, cy, alpha) => {
+        if (!L) return;
+        ctx.save();
+        ctx.font = `600 21px ${SANS}`;
+        const lines = wrapText(ctx, L.text, 600).slice(0, 2);
+        ctx.restore();
+        lines.forEach((ln, i) => {
+            drawText(ctx, ln, WIDTH / 2, cy + (i - (lines.length - 1) / 2) * 27, {
+                size: 21,
+                family: SANS,
+                weight: 600,
+                color: '#FFFFFF',
+                align: 'center',
+                alpha
+            });
+        });
+    };
+    drawContextLine(lyrics[index - 1], 132, 0.34);
+    drawContextLine(lyrics[index + 1], 386, 0.34);
+    drawLyricCrossfade(ctx, scene, t, {
+        cx: WIDTH / 2,
+        cy: 260,
+        align: 'center',
+        mode: 'karaoke',
+        accent,
+        color: '#FFFFFF',
+        glow: 18,
+        dim: 0.28,
+        pop: 0.045,
+        underline: false
+    });
+
+    const prog = clipProgressAt(meta, t);
+    const px = 70;
+    const pw = WIDTH - 140;
+    const py = 452;
+    drawProgressLine(ctx, px, py, pw, prog, 'rgba(255,255,255,.9)', 'rgba(255,255,255,.24)', 4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(px + pw * prog, py + 2, 6.5 + 1.5 * kick, 0, Math.PI * 2);
+    ctx.fill();
+    const cur = (meta.clipOffset || 0) + t;
+    const total = meta.clipEnd || cur;
+    drawText(ctx, bv.formatClock(cur), px, py + 20, { size: 12, family: SANS, color: 'rgba(255,255,255,.58)' });
+    drawText(ctx, `-${bv.formatClock(Math.max(0, total - cur))}`, px + pw, py + 20, { size: 12, family: SANS, color: 'rgba(255,255,255,.58)', align: 'right' });
+
+    const cy = 512;
+    drawIcon(ctx, 'shuffle', 178, cy, 24, 'rgba(255,255,255,.72)', { lineWidth: 2.1 });
+    drawIcon(ctx, 'prev', 268, cy, 31, '#FFFFFF', { lineWidth: 2.4 });
+    ctx.save();
+    ctx.shadowColor = rgba(accent, 0.55);
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(360, cy, 31 + 1.5 * kick, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(352, cy - 12);
+    ctx.lineTo(372, cy);
+    ctx.lineTo(352, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    drawIcon(ctx, 'next', 452, cy, 31, '#FFFFFF', { lineWidth: 2.4 });
+    drawIcon(ctx, 'repeat', 542, cy, 24, 'rgba(255,255,255,.72)', { lineWidth: 2.1 });
+}
+
+function drawSoundcloud(ctx, t, scene, meta) {
+    const kick = energyAt(meta, t, 'k');
+    const orange = '#FF5500';
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (meta.artBlur) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        coverDraw(ctx, meta.artBlur, 0, 0, WIDTH, HEIGHT, {
+            zoom: 1.12 + 0.02 * Math.sin(t * 0.12),
+            ox: 0.5 + 0.02 * Math.sin(t * 0.15)
+        });
+        ctx.restore();
+        ctx.fillStyle = 'rgba(17,17,17,.84)';
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+    const glow = ctx.createRadialGradient(640, 20, 10, 640, 20, 460);
+    glow.addColorStop(0, rgba(orange, 0.16 + 0.05 * kick));
+    glow.addColorStop(1, rgba(orange, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    drawIcon(ctx, 'soundcloud', 38, 28, 25, orange, { lineWidth: 1.9 });
+    drawText(ctx, 'SoundCloud', 58, 28, { size: 17, family: BOLD, weight: 700, color: '#FFFFFF' });
+    drawText(ctx, 'Home', 278, 28, { size: 14, family: SANS, weight: 600, color: '#FFFFFF' });
+    drawPill(ctx, 278, 46, 38, 2, { fill: orange, radius: 1 });
+    drawText(ctx, 'Feed', 340, 28, { size: 14, family: SANS, color: '#9A9A9A' });
+    drawText(ctx, 'Library', 394, 28, { size: 14, family: SANS, color: '#9A9A9A' });
+    drawIcon(ctx, 'search', 602, 28, 23, '#BDBDBD', { lineWidth: 2 });
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 662, 14, 28, 28, { radius: 14, zoom: 1.05 })) {
+        /* avatar */
+    } else {
+        ctx.fillStyle = orange;
+        ctx.beginPath();
+        ctx.arc(676, 28, 14, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillRect(0, 56, WIDTH, 1);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.58)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 10;
+    if (!(meta.artImg && coverDraw(ctx, meta.artImg, 50, 88, 182, 182, { radius: 8, zoom: 1.04 + 0.015 * kick }))) {
+        ctx.fillStyle = '#242424';
+        roundRectPath(ctx, 50, 88, 182, 182, 8);
+        ctx.fill();
+        drawIcon(ctx, 'music', 141, 179, 60, orange, { lineWidth: 2 });
+    }
+    ctx.restore();
+
+    drawText(ctx, 'TRACK', 254, 102, { size: 11, family: BOLD, weight: 700, color: orange });
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(254, 110, 408, 36);
+    ctx.clip();
+    drawText(ctx, meta.displayTitle || meta.brandWord, 254, 126, { size: 27, family: BOLD, weight: 700, color: '#FFFFFF' });
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(254, 142, 408, 26);
+    ctx.clip();
+    drawText(ctx, meta.displayArtist || 'IsseiMD', 254, 154, { size: 17, family: SANS, weight: 500, color: '#FF7700' });
+    ctx.restore();
+    drawText(ctx, `${formatCompact(scene.plays)} plays · ${formatCompact(scene.likes)} suka · 2 jam`, 254, 180, { size: 13, family: SANS, color: '#9A9A9A' });
+
+    ctx.save();
+    ctx.shadowColor = rgba(orange, 0.45);
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = orange;
+    ctx.beginPath();
+    ctx.arc(282, 220, 25 + 1.5 * kick, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(276, 210);
+    ctx.lineTo(293, 220);
+    ctx.lineTo(276, 230);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    drawIcon(ctx, 'heart', 344, 220, 23, orange);
+    drawText(ctx, formatCompact(scene.likes), 360, 221, { size: 13, family: SANS, color: '#C4C4C4' });
+    drawIcon(ctx, 'comment', 444, 220, 22, '#BDBDBD', { lineWidth: 1.9 });
+    drawText(ctx, formatCompact(scene.comments), 460, 221, { size: 13, family: SANS, color: '#C4C4C4' });
+    drawIcon(ctx, 'repeat', 540, 220, 22, '#BDBDBD', { lineWidth: 1.9 });
+    drawText(ctx, formatCompact(scene.reposts), 556, 221, { size: 13, family: SANS, color: '#C4C4C4' });
+    drawIcon(ctx, 'share', 628, 220, 22, '#BDBDBD', { lineWidth: 1.9 });
+    drawIcon(ctx, 'dots', 676, 220, 22, '#BDBDBD');
+
+    const rng = brat.mulberry32(hashOf(`${meta.displayTitle}|soundcloud-wave`));
+    const bars = 96;
+    const bx = 54;
+    const bw = 4;
+    const gap = 3;
+    const cy = 284;
+    const prog = clipProgressAt(meta, t);
+    for (let i = 0; i < bars; i++) {
+        const h = 7 + rng() * 28 + Math.max(0, Math.sin(i * 0.29)) * 7 + kick * 3;
+        const played = (i + 0.5) / bars <= prog;
+        ctx.fillStyle = played ? orange : '#444444';
+        roundRectPath(ctx, bx + i * (bw + gap), cy - h / 2, bw, h, bw / 2);
+        ctx.fill();
+    }
+    const cur = (meta.clipOffset || 0) + t;
+    const total = meta.clipEnd || cur;
+    drawText(ctx, bv.formatClock(cur), 54, 320, { size: 12, family: SANS, color: '#9A9A9A' });
+    drawText(ctx, bv.formatClock(total), 666, 320, { size: 12, family: SANS, color: '#9A9A9A', align: 'right' });
+
+    drawLyricCrossfade(ctx, scene, t, {
+        cx: WIDTH / 2,
+        cy: 392,
+        align: 'center',
+        mode: 'reveal',
+        accent: orange,
+        color: '#FFFFFF',
+        glow: 12,
+        echo: 'rgba(255,119,0,.55)',
+        pop: 0.045
+    });
+
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.fillRect(0, 462, WIDTH, 1);
+    if (meta.artImg && coverDraw(ctx, meta.artImg, 38, 492, 34, 34, { radius: 17, zoom: 1.06 })) {
+        /* commenter avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(55, 509, 17, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = '#1A1A1A';
+    roundRectPath(ctx, 84, 488, 482, 42, 21);
+    ctx.fill();
+    ctx.strokeStyle = '#303030';
+    ctx.lineWidth = 1.2;
+    roundRectPath(ctx, 84, 488, 482, 42, 21);
+    ctx.stroke();
+    drawText(ctx, 'Add a comment', 106, 509, { size: 15, family: SANS, color: '#777777' });
+    drawPill(ctx, 578, 488, 88, 42, { fill: orange, radius: 21 });
+    drawText(ctx, 'Post', 622, 509, { size: 14, family: BOLD, weight: 700, color: '#FFFFFF', align: 'center' });
+}
+
+function drawThreads(ctx, t, scene, meta) {
+    const kick = energyAt(meta, t, 'k');
+    ctx.fillStyle = '#FAFAFA';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    const tint = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    tint.addColorStop(0, 'rgba(255,255,255,0)');
+    tint.addColorStop(1, rgba(meta.accent, 0.045));
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    drawIcon(ctx, 'threads', 38, 33, 25, '#101010');
+    drawText(ctx, 'For you', 76, 34, { size: 16, family: BOLD, weight: 700, color: '#101010' });
+    drawPill(ctx, 164, 27, 9, 9, { fill: '#101010', radius: 5 });
+    drawIcon(ctx, 'search', 640, 34, 24, '#101010', { lineWidth: 2 });
+    drawIcon(ctx, 'menu', 686, 34, 23, '#101010', { lineWidth: 2.1 });
+    ctx.fillStyle = 'rgba(0,0,0,.09)';
+    ctx.fillRect(0, 62, WIDTH, 1);
+
+    const avX = 60;
+    const avY = 110;
+    if (meta.artImg && coverDraw(ctx, meta.artImg, avX - 25, avY - 25, 50, 50, { radius: 25, zoom: 1.06 + 0.015 * kick })) {
+        /* avatar */
+    } else {
+        ctx.fillStyle = meta.accent;
+        ctx.beginPath();
+        ctx.arc(avX, avY, 25, 0, Math.PI * 2);
+        ctx.fill();
+        drawText(ctx, (meta.handle[0] || 'M').toUpperCase(), avX, avY + 1, { size: 22, family: BOLD, weight: 700, align: 'center' });
+    }
+    drawText(ctx, meta.handle || 'isseimd', 98, 98, { size: 19, family: BOLD, weight: 700, color: '#101010' });
+    ctx.font = `700 19px ${BOLD}`;
+    const nameW = ctx.measureText(meta.handle || 'isseimd').width;
+    drawVerifiedBadge(ctx, 98 + nameW + 15, 98, 15, '#0095F6');
+    drawText(ctx, '2j', 684, 100, { size: 14, family: SANS, color: '#737373', align: 'right' });
+    drawText(ctx, `@${meta.handle}`, 98, 122, { size: 14, family: SANS, color: '#737373' });
+
+    drawLyricCrossfade(ctx, scene, t, {
+        cx: 98,
+        cy: 246,
+        align: 'left',
+        mode: 'reveal',
+        accent: meta.accent,
+        color: '#101010',
+        glow: 0,
+        echo: null,
+        pop: 0.025
+    });
+
+    const actions = [
+        { icon: 'heart', x: 116, color: '#FF3040', count: formatCompact(scene.likes) },
+        { icon: 'comment', x: 258, color: '#101010', count: formatCompact(scene.replies) },
+        { icon: 'repeat', x: 400, color: '#101010', count: formatCompact(scene.reposts) },
+        { icon: 'share', x: 542, color: '#101010', count: null }
+    ];
+    for (const a of actions) {
+        ctx.save();
+        ctx.translate(a.x, 392);
+        ctx.scale(1 + 0.055 * kick, 1 + 0.055 * kick);
+        drawIcon(ctx, a.icon, 0, 0, 24, a.color, { lineWidth: 2 });
+        ctx.restore();
+        if (a.count) drawText(ctx, a.count, a.x + 20, 393, { size: 13, family: SANS, weight: 500, color: '#737373' });
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.08)';
+    ctx.fillRect(98, 446, 586, 1);
+    drawIcon(ctx, 'threads', 56, 490, 19, '#737373');
+    drawText(ctx, `Balas @${meta.handle}...`, 86, 490, { size: 15, family: SANS, color: '#9A9A9A' });
+    drawIcon(ctx, 'camera', 662, 490, 22, '#737373', { lineWidth: 1.8 });
+    drawIcon(ctx, 'mic', 694, 490, 21, '#737373', { lineWidth: 1.8 });
+    ctx.fillStyle = 'rgba(0,0,0,.05)';
+    ctx.fillRect(0, 532, WIDTH, 1);
+}
+
 function drawOutro(ctx, t, scene, meta) {
     const local = t - scene.start;
     if (t < scene.glitchEnd) {
@@ -2290,7 +3378,7 @@ function drawOutro(ctx, t, scene, meta) {
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
         const word = scene.brandWord;
         const size = fitSingleLine(ctx, word, { family: ITALIC, weight: 700, maxWidth: 600, maxSize: 132, minSize: 60 });
-        const zoomIn = easeOutBack(clamp(p / 0.35));
+        const zoomIn = easeOutCubic(clamp(p / 0.35));
         const zoomOut = 1 - 0.12 * easeInCubic(clamp((p - 0.55) / 0.45));
         const scale = (0.5 + 0.5 * zoomIn) * zoomOut;
         const jitterAmp = 5 + (p > 0.86 ? 14 : p < 0.12 ? 10 : 0);
@@ -2547,8 +3635,8 @@ function planScenes({ segments, duration, title, artist = '', botName = 'Mograph
         introEnd = Math.max(1.1, duration * 0.27);
         outroLen = Math.max(1.6, duration * 0.32);
     } else {
-        const firstStart = segments[0]?.start ?? 4;
-        introEnd = clamp(firstStart + 0.15, 2.0, 4.0);
+        const firstReal = segments.find((s) => !s.intro)?.start ?? segments[0]?.start ?? 4;
+        introEnd = clamp(firstReal - 0.02, 0.9, 4.0);
         outroLen = clamp(duration * 0.13, 2.8, 4.4);
         introEnd = Math.min(introEnd, duration * 0.24);
     }
@@ -2557,7 +3645,7 @@ function planScenes({ segments, duration, title, artist = '', botName = 'Mograph
     if (outroStart <= introEnd + 0.6) outroStart = introEnd + 0.6;
 
     const introItems = [`@${handle}`, displayTitle, 'present', 'NOW!!!'];
-    const gap = Math.max(0.24, (introEnd - 0.55) / 4);
+    const gap = Math.max(0.2, (introEnd - 0.55) / 4);
     const intro = {
         type: 'intro',
         start: 0,
@@ -2565,7 +3653,7 @@ function planScenes({ segments, duration, title, artist = '', botName = 'Mograph
         items: introItems.map((text, i) => ({ text, at: 0.2 + i * gap }))
     };
 
-    const rawMid = bv.clipSegments(segments, introEnd, outroStart).map((s) => ({
+    const rawMid = bv.clipSegments(segments.filter((s) => !s.intro), introEnd, outroStart).map((s) => ({
         start: s.start + introEnd,
         end: s.end + introEnd,
         text: clipText(s.text, 120),
@@ -2595,19 +3683,13 @@ function planScenes({ segments, duration, title, artist = '', botName = 'Mograph
         else groups.push(cur);
     }
 
-    const types = ['stack', 'ig', 'chat', 'spotify', 'wa', 'yt', 'comments'];
+    const pool = ['tiktok', 'ig', 'x', 'spotify', 'wa', 'yt', 'telegram', 'discord', 'apple', 'soundcloud', 'comments', 'chat', 'threads'];
+    const rotate = hashOf(`${title}|${artist}|${Math.round(duration)}`) % pool.length;
     const scenes = [];
-    let typeIdx = 0;
     for (let i = 0; i < groups.length; i++) {
         const lines = groups[i];
-        let type = types[typeIdx % types.length];
-        typeIdx++;
-        if (lines.length < 2 && type === 'comments') type = 'stack';
-        if (scenes.length && scenes[scenes.length - 1].type === type) {
-            type = types[typeIdx % types.length];
-            typeIdx++;
-            if (type === 'comments' && lines.length < 2) type = 'stack';
-        }
+        let type = i === 0 ? 'stack' : pool[(rotate + i - 1) % pool.length];
+        if (type === 'comments' && lines.length < 2) type = 'x';
         const start = i === 0 ? introEnd : lines[0].start;
         const end = i + 1 < groups.length ? groups[i + 1][0].start : outroStart;
         if (end - start < 0.4) continue;
@@ -2635,35 +3717,51 @@ function planScenes({ segments, duration, title, artist = '', botName = 'Mograph
     return { intro, scenes, outro, meta: { handle, brandWord, displayTitle, displayArtist: artist || '' } };
 }
 
+const LYRIC_PLATFORM_OPTS = {
+    ig: { maxWidth: 540, maxLines: 2, preferredLines: 2, maxSize: 46, minSize: 24 },
+    yt: { maxWidth: 610, maxLines: 2, preferredLines: 2, maxSize: 44, minSize: 24 },
+    spotify: { maxWidth: 590, maxLines: 2, preferredLines: 2, maxSize: 34, minSize: 20 },
+    tiktok: { maxWidth: 478, maxLines: 3, preferredLines: 2, maxSize: 46, minSize: 22 },
+    x: { maxWidth: 620, maxLines: 3, preferredLines: 2, maxSize: 38, minSize: 21 },
+    discord: { maxWidth: 344, maxLines: 3, preferredLines: 2, maxSize: 30, minSize: 18 },
+    apple: { maxWidth: 600, maxLines: 3, preferredLines: 2, maxSize: 42, minSize: 22 },
+    soundcloud: { maxWidth: 600, maxLines: 2, preferredLines: 2, maxSize: 38, minSize: 22 },
+    threads: { maxWidth: 580, maxLines: 3, preferredLines: 2, maxSize: 34, minSize: 21 }
+};
+
 function prepareScenes(plan, measure, meta) {
     for (const scene of plan.scenes) {
         if (scene.type === 'stack') {
-            scene.lyrics = scene.lines.map((l) => buildTimedLyric(measure, clipText(l.text, 78), l.start, l.end, {
-                maxWidth: WIDTH - 132,
-                maxLines: 2,
+            scene.lyrics = scene.lines.map((l) => buildTimedLyric(measure, clipText(l.text, 120), l.start, l.end, {
+                maxWidth: WIDTH - 124,
+                maxLines: 3,
+                preferredLines: 2,
                 maxSize: 86,
-                minSize: 34
+                minSize: 30
             }));
-        } else if (scene.type === 'chat' || scene.type === 'wa') {
-            const wa = scene.type === 'wa';
+        } else if (scene.type === 'chat' || scene.type === 'wa' || scene.type === 'telegram') {
+            const liquid = scene.type === 'wa' || scene.type === 'telegram';
+            const telegram = scene.type === 'telegram';
             const bubbles = [];
             for (const line of scene.lines) {
-                const parts = splitBubbles(tidyLyric(line.text), wa ? 6 : 5);
+                const parts = splitBubbles(tidyLyric(line.text), liquid ? 6 : 5);
+                const step = Math.min(liquid ? 0.46 : 0.5, Math.max(0.22, (line.end - line.start) * 0.42));
                 parts.forEach((text, k) => {
                     bubbles.push({
                         text,
-                        start: Math.min(scene.end - 0.08, line.start + k * (wa ? 0.46 : 0.5)),
+                        start: Math.min(scene.end - 0.08, line.start + k * step),
                         end: line.end
                     });
                 });
             }
             bubbles.sort((a, b) => a.start - b.start);
-            const baseMinute = 19 * 60 + 12 + (hashOf(`${meta.displayTitle}|wa|${scene.start}`) % 28);
+            const baseHour = telegram ? 20 : 19;
+            const baseMinute = baseHour * 60 + 12 + (hashOf(`${meta.displayTitle}|${scene.type}|${scene.start}`) % 28);
             bubbles.forEach((b, i) => {
-                b.side = wa ? (i % 2 === 0 ? 'right' : 'left') : (Math.floor(i / 2) % 2 === 0 ? 'left' : 'right');
-                const fontPx = wa ? 29 : 30;
-                const lineH = wa ? 37 : 39;
-                const maxW = wa ? 430 : 410;
+                b.side = liquid ? (i % 2 === 0 ? 'right' : 'left') : (Math.floor(i / 2) % 2 === 0 ? 'left' : 'right');
+                const fontPx = scene.type === 'wa' ? 29 : telegram ? 28 : 30;
+                const lineH = scene.type === 'wa' ? 37 : telegram ? 36 : 39;
+                const maxW = scene.type === 'chat' ? 410 : 430;
                 b.fontPx = fontPx;
                 b.lineH = lineH;
                 measure.save();
@@ -2671,7 +3769,7 @@ function prepareScenes(plan, measure, meta) {
                 b.lines = wrapText(measure, b.text, maxW);
                 const wMax = b.lines.reduce((m, l) => Math.max(m, measure.measureText(l).width), 10);
                 measure.restore();
-                if (wa) {
+                if (liquid) {
                     b.w = Math.ceil(wMax + 40);
                     b.h = Math.ceil(15 + b.lines.length * lineH + 22);
                     const m = baseMinute + i;
@@ -2685,17 +3783,18 @@ function prepareScenes(plan, measure, meta) {
             scene.bubbles = bubbles;
         } else if (scene.type === 'comments') {
             const head = scene.lines[0];
-            scene.headLayout = buildTimedLyric(measure, clipText(tidyLyric(head.text), 72), head.start, head.end, {
-                maxWidth: 600,
+            scene.headLayout = buildTimedLyric(measure, clipText(tidyLyric(head.text), 110), head.start, head.end, {
+                maxWidth: 620,
                 maxLines: 2,
+                preferredLines: 2,
                 maxSize: 40,
-                minSize: 23
+                minSize: 22
             });
             const rest = scene.lines.length > 1 ? scene.lines.slice(1) : [head];
             const seed = hashOf(head.text || 'x');
             scene.totalComments = 18 + (seed % 47);
             scene.comments = rest.map((l, i) => {
-                const text = clipText(tidyLyric(l.text), 120);
+                const text = clipText(tidyLyric(l.text), 150);
                 const fontPx = 25;
                 const lineH = 33;
                 measure.save();
@@ -2717,15 +3816,11 @@ function prepareScenes(plan, measure, meta) {
                     rowH: 66 + (lines.length - 1) * lineH
                 };
             });
-        } else if (scene.type === 'ig' || scene.type === 'yt' || scene.type === 'spotify') {
-            const opts = scene.type === 'ig'
-                ? { maxWidth: 520, maxLines: 2, maxSize: 46, minSize: 26 }
-                : scene.type === 'yt'
-                    ? { maxWidth: 610, maxLines: 2, maxSize: 44, minSize: 24 }
-                    : { maxWidth: 590, maxLines: 2, maxSize: 34, minSize: 20 };
-            scene.lyrics = scene.lines.map((l) => buildTimedLyric(measure, clipText(l.text, 96), l.start, l.end, opts));
-            const seed = hashOf(`${meta.displayTitle}|${scene.type}|${scene.start}`);
-            scene.seed = seed;
+        } else if (LYRIC_PLATFORM_OPTS[scene.type]) {
+            const opts = LYRIC_PLATFORM_OPTS[scene.type];
+            scene.seed = hashOf(`${meta.displayTitle}|${scene.type}|${scene.start}`);
+            scene.lyrics = scene.lines.map((l) => buildTimedLyric(measure, clipText(l.text, 110), l.start, l.end, opts));
+            const seed = scene.seed;
             if (scene.type === 'ig') {
                 scene.likes = 1200 + (seed % 48000);
                 const cap = `${meta.displayArtist ? `${meta.displayArtist} — ` : ''}${meta.displayTitle || meta.brandWord}`;
@@ -2740,10 +3835,31 @@ function prepareScenes(plan, measure, meta) {
                 scene.likes = 900 + (seed % 42000);
                 scene.subs = 18000 + (seed % 240000);
                 scene.age = ['2 jam lalu', '5 jam lalu', '1 hari lalu', '3 hari lalu'][seed % 4];
+            } else if (scene.type === 'tiktok') {
+                scene.likes = 12000 + (seed % 90000);
+                scene.comments = 180 + (seed % 4200);
+                scene.saves = 900 + (seed % 18000);
+                scene.shares = 300 + (seed % 6000);
+            } else if (scene.type === 'x') {
+                scene.replies = 48 + (seed % 380);
+                scene.reposts = 210 + (seed % 3400);
+                scene.likes = 1600 + (seed % 14000);
+                scene.views = 12000 + (seed % 180000);
+            } else if (scene.type === 'soundcloud') {
+                scene.plays = 12000 + (seed % 160000);
+                scene.likes = 800 + (seed % 9000);
+                scene.reposts = 90 + (seed % 1500);
+                scene.comments = 30 + (seed % 400);
+            } else if (scene.type === 'threads') {
+                scene.replies = 120 + (seed % 900);
+                scene.reposts = 300 + (seed % 3500);
+                scene.likes = 900 + (seed % 12000);
+            } else if (scene.type === 'discord') {
+                scene.members = 120 + (seed % 2400);
+                scene.online = 30 + (seed % 280);
             }
         }
     }
-    void meta;
 }
 
 function drawScene(ctx, t, scene, meta) {
@@ -2756,6 +3872,13 @@ function drawScene(ctx, t, scene, meta) {
         case 'yt': drawYt(ctx, t, scene, meta); break;
         case 'spotify': drawSpotify(ctx, t, scene, meta); break;
         case 'comments': drawComments(ctx, t, scene, meta); break;
+        case 'tiktok': drawTiktok(ctx, t, scene, meta); break;
+        case 'x': drawX(ctx, t, scene, meta); break;
+        case 'telegram': drawTelegram(ctx, t, scene, meta); break;
+        case 'discord': drawDiscord(ctx, t, scene, meta); break;
+        case 'apple': drawApple(ctx, t, scene, meta); break;
+        case 'soundcloud': drawSoundcloud(ctx, t, scene, meta); break;
+        case 'threads': drawThreads(ctx, t, scene, meta); break;
         case 'outro': drawOutro(ctx, t, scene, meta); break;
         default: drawArtBackdrop(ctx, meta, t, {}); break;
     }
@@ -2769,11 +3892,24 @@ function pickScene(plan, t) {
     return scenes[scenes.length - 1] || intro;
 }
 
-const UI_SCENES = new Set(['chat', 'wa', 'ig', 'yt', 'spotify', 'comments']);
+const UI_SCENES = new Set(['chat', 'wa', 'ig', 'yt', 'spotify', 'comments', 'tiktok', 'x', 'telegram', 'discord', 'apple', 'soundcloud', 'threads']);
 
 function drawFrame(ctx, t, plan, meta) {
     const scene = pickScene(plan, t);
-    const kick = energyAt(meta, t, 'k');
+    const sceneChanged = Boolean(meta.lastRenderScene) && meta.lastRenderScene !== scene;
+    if (sceneChanged && meta.fadeCanvas && meta.fadeCtx) {
+        const fctx = meta.fadeCtx;
+        fctx.save();
+        fctx.setTransform(1, 0, 0, 1, 0, 0);
+        fctx.globalAlpha = 1;
+        fctx.filter = 'none';
+        fctx.clearRect(0, 0, WIDTH, HEIGHT);
+        fctx.drawImage(ctx.canvas, 0, 0, WIDTH, HEIGHT);
+        fctx.restore();
+        meta.fadeActive = true;
+    }
+    if (meta.lastRenderScene !== scene) meta.lastRenderScene = scene;
+
     const sctx = meta.sceneCtx;
     const sc = meta.sceneCanvas;
     if (sctx && sc) {
@@ -2794,28 +3930,30 @@ function drawFrame(ctx, t, plan, meta) {
 
     const ui = UI_SCENES.has(scene.type);
     const localStart = Math.max(0, t - scene.start);
-    const localEnd = Math.max(0, scene.end - t);
-    const enterRaw = scene.type === 'intro' ? clamp((t + 0.12) / 0.34) : clamp(localStart / 0.42);
-    const exitRaw = scene.type === 'outro' ? 1 : clamp(localEnd / 0.22);
-    const enterE = easeOutQuint(enterRaw);
-    const exitE = easeOutCubic(exitRaw);
-    const alpha = Math.min(
-        scene.type === 'intro' ? easeOutCubic(clamp((t + 0.1) / 0.28)) : easeOutCubic(clamp(localStart / 0.26)),
-        scene.type === 'outro' ? 1 : easeOutCubic(clamp(localEnd / 0.18))
-    );
-    const zoom = 1 + 0.075 * (1 - enterE) + 0.05 * (1 - exitE) + 0.012 * kick;
-    const camScale = 1.012 + 0.01 * Math.sin(t * 0.21) + 0.006 * kick;
-    const dx = Math.sin(t * 0.31) * (ui ? 1.7 : 3.6);
-    const dy = Math.cos(t * 0.23) * (ui ? 1.3 : 2.6);
-    const rot = ui ? 0 : Math.sin(t * 0.17) * 0.0045;
-    const blur = 7 * (1 - enterE) + 5 * (1 - exitE);
+    const crossDur = 0.32;
+    const entering = scene.type !== 'intro' && Boolean(meta.fadeActive) && Boolean(meta.fadeCanvas) && localStart < crossDur;
+    const enterRaw = scene.type === 'intro' ? clamp((t + 0.12) / 0.42) : clamp(localStart / crossDur);
+    const enterE = easeOutCubic(enterRaw);
+    const alpha = scene.type === 'intro'
+        ? easeOutCubic(clamp(t / 0.38))
+        : entering ? easeInOutCubic(clamp(localStart / crossDur)) : 1;
+    const zoom = 1 + 0.03 * (1 - enterE);
+    const camScale = 1.006 + 0.006 * Math.sin(t * 0.21);
+    const dx = Math.sin(t * 0.31) * (ui ? 1.2 : 2.6);
+    const dy = Math.cos(t * 0.23) * (ui ? 0.9 : 1.9);
+    const rot = ui ? 0 : Math.sin(t * 0.17) * 0.0035;
+    const blur = 2.5 * (1 - enterE);
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.filter = 'none';
-    ctx.fillStyle = '#050507';
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (entering) {
+        ctx.drawImage(meta.fadeCanvas, 0, 0, WIDTH, HEIGHT);
+    } else {
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
     ctx.restore();
 
     if (sc) {
@@ -2830,28 +3968,20 @@ function drawFrame(ctx, t, plan, meta) {
         ctx.restore();
     }
 
-    if (scene.type !== 'intro') {
-        const f = Math.max(0, 1 - localStart / 0.12);
-        if (f > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = f * 0.1;
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, WIDTH, HEIGHT);
-            ctx.restore();
-        }
-    }
+    if (meta.fadeActive && localStart >= crossDur) meta.fadeActive = false;
 
+    const lightScene = scene.type === 'chat' || scene.type === 'threads';
     const noises = meta.noise || [];
     if (noises.length) {
         const n = noises[Math.floor(t * 12) % noises.length];
         if (n) {
             ctx.save();
-            ctx.globalAlpha = scene.type === 'chat' ? 0.28 : 0.55;
+            ctx.globalAlpha = lightScene ? 0.18 : 0.5;
             ctx.drawImage(n, 0, 0, WIDTH, HEIGHT);
             ctx.restore();
         }
     }
-    drawVignette(ctx, scene.type === 'chat' ? 0.14 : 0.42);
+    drawVignette(ctx, lightScene ? 0.12 : 0.42);
 }
 
 async function renderFrames({ tempDir, plan, meta, duration, fps, audioPath, audioStartSec, thumbTime, outPath }) {
@@ -2969,6 +4099,10 @@ async function makeMographVideo({
             artBlur: null,
             sceneCanvas: null,
             sceneCtx: null,
+            fadeCanvas: null,
+            fadeCtx: null,
+            lastRenderScene: null,
+            fadeActive: false,
             noise: [],
             particles: makeParticles(34),
             energy: null,
@@ -2982,6 +4116,9 @@ async function makeMographVideo({
         const sceneCv = A.makeCanvas(WIDTH, HEIGHT);
         meta.sceneCanvas = sceneCv.canvas;
         meta.sceneCtx = sceneCv.ctx;
+        const fadeCv = A.makeCanvas(WIDTH, HEIGHT);
+        meta.fadeCanvas = fadeCv.canvas;
+        meta.fadeCtx = fadeCv.ctx;
         meta.noise = [
             await L.loadImage(makeNoisePng(101)),
             await L.loadImage(makeNoisePng(202))
