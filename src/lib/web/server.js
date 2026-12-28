@@ -3130,7 +3130,7 @@ function serveStatic(req, res, urlPath, query = null) {
             }
         }
         const body = isHtml
-            ? Buffer.from(rel === 'landing.html' ? injectLandingPrices(buf) : injectAssetVersion(buf))
+            ? Buffer.from(injectAssetVersion(rel === 'landing.html' ? injectLandingPrices(buf) : buf))
             : buf;
         sendCompressed(req, res, 200, headers, body, file, mtime);
     };
@@ -3147,7 +3147,7 @@ function serveStatic(req, res, urlPath, query = null) {
                 return fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (e2, html) => {
                     if (e2) { res.writeHead(404); return res.end('Not found'); }
                     res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-                    res.end(rel === 'landing.html' ? injectLandingPrices(html) : injectAssetVersion(html));
+                    res.end(injectAssetVersion(rel === 'landing.html' ? injectLandingPrices(html) : html));
                 });
             }
             res.writeHead(404); return res.end('Not found');
@@ -3248,6 +3248,9 @@ function injectAssetVersion(buf) {
     const cssV = assetVersion(path.join('css', 'base.css'));
     const auroraV = assetVersion(path.join('css', 'aurora.css'));
     const shellV = assetVersion(path.join('css', 'shell.css'));
+    const isseiV = assetVersion(path.join('css', 'issei.css'));
+    const xosSiteV = assetVersion(path.join('css', 'xos-site.css'));
+    const liquidGlassV = assetVersion(path.join('css', 'liquid-glass.css'));
     const themeV = assetVersion('theme.js');
     return String(buf)
         .replace('<!--TURNSTILE_SITE_KEY-->', () => escHtml(turnstile.siteKey()))
@@ -3255,7 +3258,10 @@ function injectAssetVersion(buf) {
         .replace(/(src="[^"]*?)theme\.js(?:\?v=[^"]*)?(")/g, `$1theme.js?v=${themeV}$2`)
         .replace(/(href="[^"]*?)base\.css(?:\?v=[^"]*)?(")/g, `$1base.css?v=${cssV}$2`)
         .replace(/(href="[^"]*?)aurora\.css(?:\?v=[^"]*)?(")/g, `$1aurora.css?v=${auroraV}$2`)
-        .replace(/(href="[^"]*?)shell\.css(?:\?v=[^"]*)?(")/g, `$1shell.css?v=${shellV}$2`);
+        .replace(/(href="[^"]*?)shell\.css(?:\?v=[^"]*)?(")/g, `$1shell.css?v=${shellV}$2`)
+        .replace(/(href="[^"]*?)issei\.css(?:\?v=[^"]*)?(")/g, `$1issei.css?v=${isseiV}$2`)
+        .replace(/(href="[^"]*?)xos-site\.css(?:\?v=[^"]*)?(")/g, `$1xos-site.css?v=${xosSiteV}$2`)
+        .replace(/(href="[^"]*?)liquid-glass\.css(?:\?v=[^"]*)?(")/g, `$1liquid-glass.css?v=${liquidGlassV}$2`);
 }
 
 /** Cocokkan path dinamis: /api/auth/:provider/start */

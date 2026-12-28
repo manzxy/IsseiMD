@@ -12,8 +12,8 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-125%20file%20%C2%B7%20422%20command-FF5DA2)
-![Panel](https://img.shields.io/badge/panel-aurora%20glass-3D8BFF)
+![Plugins](https://img.shields.io/badge/plugins-126%20file%20%C2%B7%20422%20command-FF5DA2)
+![Panel](https://img.shields.io/badge/panel-liquid%20glass-3D8BFF)
 
 </div>
 
@@ -56,7 +56,7 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 125 file • 422 command
+- **Plugin:** 126 file • 422 command
 - **Kategori:** 15
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
@@ -93,6 +93,8 @@ Kondisi saat ini:
 - **Gate akses:** user wajib bergabung ke channel dan grup resmi sebelum memakai bot; pengecualian owner, jadibot, dan sewa bot.
 - **Auto Jadwal Sholat:** jadwal sholat otomatis per grup + audio adzan, dengan sumber Bimas Islam Kemenag via MyQuran dan audio IslamCan.
 - **Primbon Jawa:** cek weton, ramalan jodoh, tafsir mimpi, dan arti nama dengan scraping data dari Primbon.com.
+- **Brat Sticker:** buat stiker WebP bertema cover BRAT dari teks lewat `.brat` / `.brats`, default latar putih dan warna bisa diatur.
+- **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
 
 ---
 
@@ -119,11 +121,13 @@ Kondisi saat ini:
 - Menambahkan gate akses wajib join channel dan grup untuk user; pengecualian owner, jadibot, dan sewa bot.
 - Menambahkan fitur **Auto Jadwal Sholat** (`.autojadwalsholat`) dengan jadwal Bimas Islam Kemenag via MyQuran dan audio adzan IslamCan.
 - Menambahkan fitur **Primbon Jawa** (`.primbon`) untuk weton, ramalan jodoh, tafsir mimpi, dan arti nama dari Primbon.com.
+- Menambahkan fitur **Brat Sticker** (`.brat` / `.brats`) untuk membuat stiker WebP teks gaya cover BRAT, default putih dengan warna custom.
+- Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
 - Mata uang diseragamkan ke **Rupiah (Rp)** di profil, menu, roleplay, dan game.
-- Panel web diperbarui dengan identitas **IsseiMD**, logo baru, dan lapisan desain `issei.css` (gradient biru–ungu–pink, tombol gradient, kartu hover, tampilan login lebih modern).
+- Panel web di-redesign **Liquid Glass** lewat lapisan `liquid-glass.css`: tipografi Plus Jakarta Sans (self-hosted), kaca transparan dengan sheen/refraksi, tombol & input kaca, sidebar/topbar/bottom-nav kaca, dukungan penuh tema terang/gelap/XOS/Cyber Neon, halaman landing/docs/status/offline, serta fallback reduced-transparency & reduced-motion.
 - `npm run check` sekarang memeriksa semua file `.js` dan `.mjs` di `src/` dan `scripts/`.
 - README dirombak mengikuti kondisi terbaru.
 
@@ -250,6 +254,7 @@ API key Gemini gratis: <https://aistudio.google.com/apikey>
 | `database.path`, `database.autoBackup` | Lokasi `db.json` dan backup otomatis. |
 | `port`, `enableKeepAliveServer` | HTTP keep-alive / panel web. |
 | `webPanelUrl` | Alamat publik panel web. |
+| `bratVideo` | Konfigurasi BRAT Video: `maxDurationSec` (default 600), `maxAudioBytes` (default 25 MB), `size` (720), `fps` (30). |
 
 ### Pengaturan roleplay
 
@@ -554,6 +559,89 @@ Kirim atau reply foto/video dengan caption command di atas. Maksimal media **150
 - Membutuhkan `ffmpeg`.
 - Font di-cache di `database/.typography-cache`.
 
+### Brat Sticker
+
+Semua hasil berupa **stiker WebP 512×512** (bukan gambar biasa).
+
+```text
+.brat <teks>                      → stiker BRAT, latar putih default
+.brat <warna> <teks>              → latar warna custom (mis. .brat pink i think so)
+.brat --color <warna> <teks>      → latar warna custom
+.brat --text <warna> <teks>       → warna teks custom (opsional)
+.brats <teks>                     → alias stiker
+.bratsticker <teks>               → alias stiker
+```
+
+**Contoh:**
+```text
+.brat i think so
+.brat pink brat summer
+.brat --color #8ACE00 brat
+.brat --color black --text white hello
+```
+
+- Default warna: **latar putih `#FFFFFF` dengan teks hitam**; warna teks otomatis menyesuaikan kontras bila latar diganti.
+- Warna bisa berupa hex `#RRGGBB` / `#RGB` atau nama: `putih`, `hitam`, `merah`, `pink`, `hijau`, `biru`, `kuning`, `ungu`, `oranye`, `abu`, `lime`, `cyan`, `emas`, `navy`, `tosca`, dll.
+- Bisa juga reply pesan teks lalu ketik `.brat` / `.brats` untuk memakai teks pesan tersebut.
+- Teks otomatis diubah menjadi lowercase, **emoji didukung** (dirender memakai Noto Color Emoji bila tersedia), karakter kontrol dibersihkan, maksimal **300 karakter**.
+- Ukuran font menyesuaikan otomatis hingga area gambar terisi; teks yang isinya emoji saja dipecah rapi per baris dan diperbesar agar tidak tampil kecil.
+- Latar diberi sheen/grain halus dan teks diberi blur halus 0,65px; ukuran font menyesuaikan otomatis, kata tidak dipotong, baris dibungkus rapi agar muat di tengah.
+- Output memakai `makeSticker` (`sharp` WebP 512×512) dengan metadata pack bot.
+- Font memakai sans-serif sistem (Nimbus Sans / Liberation Sans / FreeSans / DejaVu Sans) dengan fallback Arial/Helvetica.
+- Service: `src/lib/services/brat.js`
+- Plugin: `src/plugins/tools/brat.js`
+
+### Brat Video
+
+Membuat **video lirik bergaya BRAT** (frame teks BRAT + audio lagu) dalam format MP4.
+
+**Mode otomatis — cari lagu & lirik sendiri:**
+```text
+.bratvideo <judul lagu>
+.bratvideo <link youtube>
+.bratvideo Hindia Evaluasi --color pink
+.bratvideo --color #8ACE00 --text black Hindia Evaluasi
+```
+
+**Mode manual — audio sendiri + lirik:**
+```text
+Reply audio lagu, lalu ketik:
+.bratvideo <lirik>
+
+Atau kirim dokumen audio dengan caption:
+.bratvideo <lirik>
+```
+
+Contoh lirik multi-baris / LRC:
+```text
+.bratvideo [00:13.28] perjalanan membawamu
+[00:18.14] bertemu denganku, ku bertemu kamu
+[00:26.59] sepertimu yang kucari
+```
+
+**Opsi:**
+- `--color <warna>` — warna latar (default putih `#FFFFFF`)
+- `--text <warna>` — warna teks (default otomatis menyesuaikan kontras)
+- `--offset <detik>` — geser waktu lirik (contoh `--offset 0.5` atau `--offset -0.5`)
+- `--doc` — kirim hasil sebagai dokumen MP4 (lebih mudah diunduh)
+- Bisa hex `#RRGGBB`/`#RGB` atau nama warna seperti `pink`, `hitam`, `putih`, `hijau`, `biru`, `kuning`, `ungu`, `oranye`, `abu`, `lime`, `cyan`, `emas`, `navy`, `tosca`.
+
+**Detail proses:**
+- Sumber lagu otomatis: pencarian YouTube via `yt-search`; audio diunduh berurutan `yt-dlp` → `y2down.cc` → `ytmp4.si` → `flvto.world`, diulang sampai 2 putaran bila semua gagal. `yt-dlp` dipakai lebih dulu bila tersedia.
+- Sumber lirik otomatis: LRCLIB (`https://lrclib.net/api/search`), memilih hasil dengan `syncedLyrics` bila tersedia dan durasi paling cocok dengan audio (durasi audio diukur aktual via ffprobe sebelum mencari lirik); fallback ke `plainLyrics`.
+- Lirik tampil **kata per kata** di setiap baris (karaoke reveal): kata berikutnya baru muncul setelah kata sebelumnya, tidak langsung satu kalimat. Urutan waktu kata memakai bobot suku kata/panjang kata; durasi reveal mengikuti durasi baris itu sendiri (maks. 6 detik) supaya baris tempo cepat tetap pas. Untuk teks emoji-only, setiap emoji muncul bergantian.
+- Transisi tanpa jeda kosong: baris lama berhenti tepat di timestamp, baris baru langsung muncul dengan animasi scale/slide halus; kata berikutnya muncul dengan fade singkat dan tidak bertumpuk dengan baris lama. Judul di intro ditampilkan utuh (tidak kata per kata).
+- Audio dan video dimulai dari detik 0; frame dirender per frame mengikuti `fps` (default 30fps), jadi tidak ada drift akumulatif. Lirik LRC muncul sesuai timestamp.
+- Semua baris dari sumber lirik yang dipakai ditampilkan (tidak dipotong). Lirik sinkron LRC dipakai apa adanya; sebelum lirik pertama (intro) tampil **judul lagu saja** (nama artis, `ft.`, zero-width char, dan embel-embel seperti `(Official Music Video)` / `(lyrics)` dibuang).
+- Lirik biasa tanpa timestamp dibagi rata sepanjang durasi audio (perkiraan). Pisahkan baris dengan enter, `|`, atau ` / `; kalimat panjang bertanda baca `.`, `!`, `?` dipecah otomatis per kalimat. Untuk sinkron persis, gunakan LRC bertimestamp atau mode otomatis yang mengambil `syncedLyrics` dari LRCLIB.
+- Opsi `--offset <detik>` (mis. `--offset 0.5` atau `--offset -0.5`) menggeser waktu lirik bila timbangan LRCLIB terasa terlalu cepat/lambat.
+- Setiap baris lirik dirender sebagai teks BRAT 720×720 memakai `brat.js` di atas background tetap (default latar putih, teks hitam, emoji didukung, font menyesuaikan otomatis).
+- Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, 720×720, 30fps, `+faststart`, dengan metadata `seconds`, `width`, `height` disertakan saat dikirim. Audio dinormalisasi (`aresample=async=1:first_pts=0`) agar mulai tepat di detik 0. Default dikirim sebagai video; gunakan `--doc` atau fallback otomatis untuk menerima file MP4 yang lebih mudah diunduh.
+- Batas default: durasi maksimal **10 menit** dan audio maksimal **25 MB**. Lebih dari batas durasi akan dipotong.
+- File sementara dihapus otomatis setelah render.
+- Service: `src/lib/services/bratVideo.js`
+- Plugin: `src/plugins/tools/bratvideo.js`
+
 ### Ping & Runtime
 
 ```text
@@ -696,13 +784,13 @@ Alias: `.weton`, `.primbonjawa`.
 | --- | --- |
 | Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk` |
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
-| AI & Media | `.obrol`, `.wink`, `.typography`, `.ping`, `.hd`, `.s`, `.toimg` |
+| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
 | Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme`, `.autojadwalsholat` |
 | Primbon | `.primbon weton 27-12-1998`, `.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999`, `.primbon mimpi ular masuk rumah`, `.primbon nama Manzxy` |
 | Jadibot | `.jadibot`, `.listjadibot`, `.stopjadibot` |
 | Premium & Bayar | `.buyprem`, `.perpanjang`, `.batalbayar` |
-| Owner/Pengelolaan | `.setting`, `.self`, `.public`, `.reload`, `.listplug`, `.svplug`, `.github` |
+| Owner/Pengelolaan | `.setting`, `.self`, `.public`, `.reload`, `.listplug`, `.svplug`, `.github`, `.backupsc` (kirim ZIP ke chat pribadi owner) |
 
 Daftar lengkap sesuai instalasi: `.menu` atau `.allmenu`.
 
@@ -791,6 +879,7 @@ https://panel.manzxy.biz.id/panel
 
 Fitur utama:
 
+- **UI Liquid Glass lengkap:** `src/lib/web/public/css/liquid-glass.css` (dimuat terakhir) — tipografi Plus Jakarta Sans, permukaan kaca berlapis (`backdrop-filter` + sheen + hairline gradient), glass buttons/inputs/chips/tables, sidebar & bottom-nav kaca, responsive mobile, serta dukungan light/dark/XOS/Cyber Neon.
 - Dashboard jadibot, monitor, topup QRIS, transaksi, profil, dan menu owner.
 - Login email/password, Google OAuth, GitHub OAuth.
 - 2FA TOTP, rate limit login, session 12 jam.

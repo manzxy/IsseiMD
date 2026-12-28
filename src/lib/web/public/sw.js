@@ -9,7 +9,7 @@
  * tetapi browser hanya meminta /panel/app.js (bundle) dan dua file CSS.
  * Service worker ini hanya perlu mengenali URL yang benar-benar diminta.
  */
-const VERSION = 'v8-dashboard';
+const VERSION = 'v9-liquid-glass';
 const SHELL_CACHE = `mz-shell-${VERSION}`;
 const ASSET_CACHE = `mz-asset-${VERSION}`;
 const OFFLINE_URL = '/panel/offline.html';

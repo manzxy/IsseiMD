@@ -63,6 +63,7 @@ const DEFAULTS = {
         verifyCommands: ['verify', 'cekjoin', 'cekgate', 'cekakses']
     },
     primbon: { timeoutMs: 20000, cacheMinutes: 10 },
+    bratVideo: { maxDurationSec: 600, maxAudioBytes: 26214400, size: 720, fps: 30 },
     autoJadwalSholat: {
         enabled: true,
         defaultCityId: '1301',

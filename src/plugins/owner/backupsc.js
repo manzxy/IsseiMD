@@ -1,13 +1,14 @@
 /**
- * BACKUP SOURCE CODE (khusus Owner) — arsipkan source bot jadi ZIP lalu kirim ke chat.
- *   .backupsc            buat ZIP source (tanpa rahasia/runtime) dan kirim sebagai dokumen
+ * BACKUP SOURCE CODE (khusus Owner) — arsipkan source bot jadi ZIP lalu kirim ke chat pribadi owner.
+ *   .backupsc            buat ZIP source (tanpa rahasia/runtime) dan kirim ke DM owner
  *   .backupsc list       lihat arsip backup yang sudah ada
  *   .backupsc del <n>    hapus satu arsip (n = nomor dari list)
  */
 const fs = require('fs');
 const path = require('path');
 const AdmZip = require('adm-zip');
-const { formatBytes } = require('../../lib/core/utils');
+const config = require('../../config');
+const { formatBytes, normalizePhone } = require('../../lib/core/utils');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BACKUP_DIR = path.join(ROOT, 'backups');
@@ -64,7 +65,7 @@ module.exports = {
     name: 'Backup Source Code',
     command: ['backupsc', 'backupsource'],
     category: 'owner',
-    description: 'Backup source code bot jadi ZIP lalu kirim ke chat',
+    description: 'Backup source code bot jadi ZIP lalu kirim ke chat pribadi owner',
     usage: '.backupsc  |  .backupsc list  |  .backupsc del <n>',
     rootOwner: true,
     async execute(sock, m, { from, args, prefix, reply }) {
@@ -86,7 +87,11 @@ module.exports = {
             return await reply(`✅ Dihapus: \`${target.name}\``);
         }
 
-        // Default: buat arsip lalu kirim sebagai dokumen.
+        // Default: buat arsip lalu kirim ke chat pribadi owner (bukan ke grup/chat ini).
+        const ownerNumber = (config.ownerNumber || []).map(normalizePhone).find((n) => n.length >= 8);
+        const ownerJid = ownerNumber ? `${ownerNumber}@s.whatsapp.net` : '';
+        if (!ownerJid) return await reply('❌ Nomor owner belum diatur di config.ownerNumber.');
+
         let info;
         try {
             info = buildArchive();
@@ -94,14 +99,17 @@ module.exports = {
             return await reply(`❌ Gagal membuat backup: ${e.message}`);
         }
         try {
-            await sock.sendMessage(from, {
+            await sock.sendMessage(ownerJid, {
                 document: fs.readFileSync(info.out),
                 mimetype: 'application/zip',
                 fileName: info.name,
                 caption: `📦 *BACKUP SOURCE CODE*\n\n• File: \`${info.name}\`\n• Isi: ${info.files.toLocaleString('id-ID')} file\n• Ukuran: ${formatBytes(info.size)}\n\n_Tanpa rahasia/runtime (env, sesi, database, node_modules)._`
-            }, { quoted: m });
+            });
         } catch (e) {
-            return await reply(`⚠️ Arsip dibuat di server tapi gagal dikirim: ${e.message}\n\`backups/${info.name}\``);
+            return await reply(`⚠️ Arsip dibuat di server tapi gagal dikirim ke chat pribadi owner: ${e.message}\n\`backups/${info.name}\``);
+        }
+        if (normalizePhone(from) !== ownerNumber || String(from).endsWith('@g.us')) {
+            return await reply(`✅ Backup source berhasil dikirim ke chat pribadi owner.\n\n• File: \`${info.name}\`\n• Isi: ${info.files.toLocaleString('id-ID')} file\n• Ukuran: ${formatBytes(info.size)}`);
         }
     }
 };
