@@ -8,6 +8,8 @@
  */
 
 const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
 const config = require('../../config');
 const { jadibotSessions } = require('../../lib/bot/jadibotManager');
 const { button } = require('../../lib/wa/rich');
@@ -509,9 +511,12 @@ module.exports = {
             config.menu?.useButtons !== false &&
             typeof sock.sendUniversalButton === 'function';
 
-        const menuImage =
-            config.menu?.imageUrl ||
-            config.thumbnailUrl;
+        let menuImage = null;
+        try {
+            const localImage = path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
+            if (fs.existsSync(localImage)) menuImage = fs.readFileSync(localImage);
+        } catch { menuImage = null; }
+        if (!menuImage) menuImage = config.menu?.imageUrl || config.thumbnailUrl || null;
 
         /* SEND MESSAGE */
 
@@ -525,9 +530,7 @@ module.exports = {
                     return await sock.sendUniversalButton(from, {
                         body,
                         footer: config.footerText,
-                        image: menuImage
-                            ? { url: menuImage }
-                            : undefined,
+                        image: menuImage || undefined,
                         native:
                             Boolean(menuImage) ||
                             config.button?.listMode !== 'legacy'
@@ -543,7 +546,7 @@ module.exports = {
                 }
 
                 return await sock.sendMessage(from, {
-                    image: { url: menuImage },
+                    image: Buffer.isBuffer(menuImage) ? menuImage : { url: menuImage },
                     caption: textBody + '\n\n' + footer()
                 }, { quoted: m });
 

@@ -12,7 +12,7 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-127%20file%20%C2%B7%20426%20command-FF5DA2)
+![Plugins](https://img.shields.io/badge/plugins-128%20file%20%C2%B7%20429%20command-FF5DA2)
 ![Panel](https://img.shields.io/badge/panel-liquid%20glass-3D8BFF)
 
 </div>
@@ -56,7 +56,7 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 127 file • 426 command
+- **Plugin:** 128 file • 429 command
 - **Kategori:** 15
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
@@ -96,6 +96,7 @@ Kondisi saat ini:
 - **Brat Sticker:** buat stiker WebP bertema cover BRAT dari teks lewat `.brat` / `.brats`, default latar putih dan warna bisa diatur.
 - **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
 - **Lyric Video (Kinetic):** buat video lirik animasi kinetic typography ala referensi lewat `.lyricvideo` — kata muncul satu per satu, font bervariasi, intro album cover, warna aksen custom.
+- **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, chat bubble iMessage, music player, panel komentar, dan outro glitch + follow card.
 
 ---
 
@@ -125,6 +126,7 @@ Kondisi saat ini:
 - Menambahkan fitur **Brat Sticker** (`.brat` / `.brats`) untuk membuat stiker WebP teks gaya cover BRAT, default putih dengan warna custom.
 - Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
 - Menambahkan fitur **Lyric Video (Kinetic)** (`.lyricvideo`) untuk membuat video lirik animasi kinetic typography dengan album cover intro, kata per kata, dan warna aksen custom.
+- Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, chat bubble, music player, panel komentar, dan outro.
 - Menu `.rp` / `.roleplay` ditambahkan agar semua command roleplay mudah ditemukan.
 - Semua perintah roleplay mendukung pemilihan pasangan harem dengan nomor/nama/ID.
 - Katalog default tetap menampilkan semua karakter; filter terkenal opsional lewat `.waifulist terkenal` dan `.husbulist terkenal`.
@@ -715,6 +717,46 @@ Lirik LRC bertimestamp juga didukung:
 - Service: `src/lib/services/lyricVideo.js`
 - Plugin: `src/plugins/tools/lyricvideo.js`
 
+### Mograph Video
+
+Fitur `.mograph` membuat video motion graphics ala TikTok edit dari lagu + lirik. Setiap baris lirik dikunci ke timestamp LRC lalu dibagi ke scene bergaya berbeda:
+
+```text
+.mograph The Vamps Somebody To You
+.mograph https://www.youtube.com/watch?v=...
+.mograph Hindia Evaluasi --start 00:09 --end 00:31
+.mograph Hindia Evaluasi --color pink
+```
+
+Mode manual (reply/kirim audio lagu + lirik):
+
+```text
+.mograph <lirik>
+```
+
+Opsi:
+- `--color <warna>` / `-c` — warna aksen (default merah `#E5383B`), nama warna atau hex.
+- `--start <waktu>` / `--end <waktu>` — potong durasi; bisa juga di akhir sebagai `judul 00:09 00:31`.
+- `--offset <detik>` — geser waktu lirik (mis. `0.5` / `-0.5`).
+- `--doc` — kirim hasil sebagai dokumen MP4.
+
+**Scene yang dipakai (berurutan, otomatis dibagi per durasi):**
+- **Intro** — latar hitam, kata italic glow muncul satu per satu (`@handle`, judul, `present`, `NOW!!!`).
+- **Kinetic stack** — baris lirik bertumpuk besar dengan font italic, glow aksen, reveal per kata, dan garis motion blur.
+- **Chat** — tampilan chat terang ala iMessage: avatar + header kontak, bubble biru kiri dan bubble gelap kanan, animasi mengetik, bubble lama terdorong ke atas.
+- **Music player** — artwork gradasi dengan ikon nada, judul/artis, progress bar, dan lirik aktif ter-highlight.
+- **Comments** — judul besar di atas + panel komentar yang meluncur naik, tab `Teratas`/`Terbaru`, teks komentar diketik dengan underline progres.
+- **Outro** — reveal judul bergaya metalik + stroke aksen + chromatic glitch, lalu kartu follow berisi logo, nama bot, search bar `@handle` dengan kursor mengetik.
+
+**Detail proses:**
+- Sumber lagu & lirik otomatis memakai `resolveSong()` dan `fetchLyrics()` dari `bratVideo.js` (LRCLIB, yt-dlp/y2down/ytmp4.si/flvto).
+- Lirik LRC dipotong sesuai `--start`/`--end`; lirik tanpa timestamp dibagi rata sepanjang durasi.
+- Segmen dikelompokkan per ±4–6 detik lalu dipetakan ke siklus scene `stack → chat → player → stack → comments → chat`, dengan transisi fade + punch zoom.
+- Teks memakai font sistem (Nimbus Sans Regular/Bold/BoldItalic/Narrow, Nimbus Mono PS, Noto Color Emoji) yang diregistrasi ke canvas.
+- Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×552** (rasio 4:3 seperti referensi), **30fps**, `+faststart`, thumbnail JPEG, audio sinkron dengan potongan.
+- Service: `src/lib/services/mograph.js`
+- Plugin: `src/plugins/tools/mograph.js`
+
 ### Ping & Runtime
 
 ```text
@@ -857,7 +899,7 @@ Alias: `.weton`, `.primbonjawa`.
 | --- | --- |
 | Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk` |
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
-| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.ping`, `.hd`, `.s`, `.toimg` |
+| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.mograph`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
 | Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme`, `.autojadwalsholat` |
 | Primbon | `.primbon weton 27-12-1998`, `.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999`, `.primbon mimpi ular masuk rumah`, `.primbon nama Manzxy` |

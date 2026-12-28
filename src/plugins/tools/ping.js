@@ -76,6 +76,14 @@ async function getLogo(L) {
     } catch (e) {
         cachedLogo = 'error';
     }
+    if (cachedLogo === 'error') {
+        try {
+            const localLogo = require('node:path').join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
+            cachedLogo = await L.loadImage(localLogo);
+        } catch (e) {
+            cachedLogo = 'error';
+        }
+    }
     return cachedLogo;
 }
 

@@ -3,6 +3,7 @@ const { pathToFileURL } = require('node:url');
 const { downloadContentFromMessage } = require('../../lib/wa/mediaDownload');
 const { unwrapMessage } = require('../../handler/parser');
 const { formatBytes, runtime } = require('../../lib/core/utils');
+const { logWarn } = require('../../lib/core/logger');
 
 const LIB_PATH = path.join(__dirname, '..', '..', 'lib', 'services', 'typography', 'render.mjs');
 let libPromise = null;
@@ -125,7 +126,9 @@ async function produce(sock, m, ctx, photos, quality) {
             }, { quoted: m });
         }
     } catch (err) {
-        await send(ctx, m, `❌ *Gagal membuat typography*\n\n_${err?.message || err}_`);
+        const errMsg = err && err.message ? err.message : (err === undefined ? 'Render gagal tanpa pesan error' : String(err));
+        logWarn('TYPOGRAPHY', `Gagal merender: ${errMsg}`);
+        await send(ctx, m, `❌ *Gagal membuat typography*\n\n_${errMsg}_`);
     } finally {
         rendering.delete(key);
     }
@@ -241,7 +244,12 @@ module.exports = {
         const config = ctx.config || {};
         const maxPhotos = Math.max(1, Number(config?.typography?.maxPhotos) || 10);
         const maxBytes = Math.max(1024 * 1024, Number(config?.typography?.maxPhotoBytes) || 20 * 1024 * 1024);
-        await addPhoto(ctx.sock, m, ctx, node, session, maxPhotos, maxBytes);
+        const hookCtx = {
+            ...ctx,
+            prefix: ctx.prefix || config?.prefix || '.',
+            command: ctx.command || 'typo'
+        };
+        await addPhoto(ctx.sock, m, hookCtx, node, session, maxPhotos, maxBytes);
         return true;
     }
 };
