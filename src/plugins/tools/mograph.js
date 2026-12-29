@@ -65,7 +65,10 @@ function usage(prefix = '.') {
         `*Gaya video:*\n` +
         `• Intro glow italic → kinetic stack 3D → rotasi platform: TikTok, Instagram, X, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, panel komentar, iMessage → outro glitch + follow card\n` +
         `• Visual memakai artwork bot (\`assets/issei-art.jpg\`): backdrop blur, avatar, kartu lagu, thumbnail & like\n` +
-        `• Lirik dirapikan otomatis (kapitalisasi, tanda baca, pemenggalan seimbang), reveal/karaoke tepat waktu, bubble chat adaptif, partikel, glow, reaksi energi audio ringan, crossfade halus, dan transisi antarbaris yang lembut\n` +
+        `• Ikon aplikasi sesuai brand di tiap scene, orbit ikon di intro, dan dock semua platform di outro\n` +
+        `• Lirik dirapikan otomatis (kapitalisasi, tanda baca, pemenggalan seimbang), reveal/karaoke tepat waktu, bubble chat adaptif, partikel, glow, reaksi energi audio ringan\n` +
+        `• Transisi khas tiap platform: zoom, glitch, flash, slash, orbit, slide-up, cinema, plane, pixel, focus, wave, panel, pop, strip; ringan, tidak monoton, dan durasinya adaptif\n` +
+        `• Transisi antarbaris lembut, light leak + sparkle + aura per scene, dan sinkronisasi LRCLIB lebih ketat\n` +
         `• Lirik otomatis dari LRCLIB (sinkron LRC bila tersedia); audio dari yt-dlp / y2down.cc / ytmp4.si / flvto.world\n` +
         `• Output: MP4 ${mograph.WIDTH}×${mograph.HEIGHT} • 30fps • H.264 + AAC\n` +
         `• Maksimal ${Math.round(bratVideo.cfg().maxDurationSec / 60)} menit, audio ${Math.round(bratVideo.cfg().maxAudioBytes / 1024 / 1024)} MB.`

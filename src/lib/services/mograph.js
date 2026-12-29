@@ -18,10 +18,17 @@ const IG_PINK = '#E1306C';
 const YT_RED = '#FF0033';
 const ART_FILE = path.join(__dirname, '..', '..', '..', 'assets', 'issei-art.jpg');
 const PLATFORMS = [
-    { icon: 'instagram', label: 'Instagram' },
-    { icon: 'whatsapp', label: 'WhatsApp' },
-    { icon: 'youtube', label: 'YouTube' },
-    { icon: 'spotify', label: 'Spotify' }
+    { icon: 'instagram', label: 'Instagram', color: '#E1306C' },
+    { icon: 'tiktok', label: 'TikTok', color: '#25F4EE' },
+    { icon: 'spotify', label: 'Spotify', color: '#1DB954' },
+    { icon: 'youtube', label: 'YouTube', color: '#FF0033' },
+    { icon: 'whatsapp', label: 'WhatsApp', color: '#25D366' },
+    { icon: 'x', label: 'X', color: '#FFFFFF' },
+    { icon: 'telegram', label: 'Telegram', color: '#2AABEE' },
+    { icon: 'discord', label: 'Discord', color: '#5865F2' },
+    { icon: 'apple', label: 'Apple Music', color: '#FA243C' },
+    { icon: 'soundcloud', label: 'SoundCloud', color: '#FF5500' },
+    { icon: 'threads', label: 'Threads', color: '#FFFFFF' }
 ];
 
 const FONT_FILES = {
@@ -39,6 +46,71 @@ const ITALIC = '"Mograph Italic", "Mograph Bold", "Noto Color Emoji", sans-serif
 const MONO = '"Mograph Mono", "DejaVu Sans Mono", "Noto Color Emoji", monospace';
 
 const COMMENT_NAMES = ['Nadia', 'Raka', 'Alyaa', 'Bima', 'Sasa', 'Dewi', 'Fajar', 'Tari', 'Yoga', 'Kirana'];
+
+const SCENE_MOODS = {
+    tiktok: '#25F4EE',
+    ig: '#E1306C',
+    x: '#1D9BF0',
+    spotify: '#1DB954',
+    wa: '#25D366',
+    yt: '#FF0033',
+    telegram: '#2AABEE',
+    discord: '#5865F2',
+    apple: '#FA243C',
+    soundcloud: '#FF5500',
+    comments: '#8B5CF6',
+    chat: '#3E8BFF',
+    threads: '#3E8BFF',
+    stack: '#E5383B'
+};
+
+const APP_BADGES = {
+    stack: { icon: 'music', color: '#E5383B', x: WIDTH - 54, y: 47, size: 34 },
+    tiktok: { icon: 'tiktok', color: '#25F4EE', x: 82, y: 34, size: 34 },
+    ig: { icon: 'instagram', color: '#E1306C', x: 644, y: 52, size: 34 },
+    spotify: { icon: 'spotify', color: '#1DB954', x: 46, y: 34, size: 28 },
+    wa: { icon: 'whatsapp', color: '#25D366', x: 560, y: 51, size: 32 },
+    yt: { icon: 'youtube', color: '#FF0033', x: 602, y: 30, size: 32 },
+    telegram: { icon: 'telegram', color: '#2AABEE', x: 566, y: 49, size: 30 },
+    apple: { icon: 'apple', color: '#FA243C', x: 606, y: 39, size: 30 },
+    comments: { icon: 'comment', color: '#8B5CF6', x: 608, y: 210, size: 30 },
+    chat: { icon: 'comment', color: '#3E8BFF', x: 592, y: 54, size: 30 }
+};
+
+const TRANSITION_BY_SCENE = {
+    stack: 'zoom',
+    tiktok: 'glitch',
+    ig: 'flash',
+    x: 'slash',
+    spotify: 'orbit',
+    wa: 'slide-up',
+    yt: 'cinema',
+    telegram: 'plane',
+    discord: 'pixel',
+    apple: 'focus',
+    soundcloud: 'wave',
+    comments: 'panel',
+    chat: 'pop',
+    threads: 'strip',
+    outro: 'glitch'
+};
+
+const TRANSITION_DURATIONS = {
+    zoom: 0.56,
+    glitch: 0.58,
+    flash: 0.48,
+    slash: 0.54,
+    orbit: 0.62,
+    'slide-up': 0.52,
+    cinema: 0.62,
+    plane: 0.54,
+    pixel: 0.58,
+    focus: 0.62,
+    wave: 0.64,
+    panel: 0.52,
+    pop: 0.46,
+    strip: 0.56
+};
 
 let fontsReady = false;
 function registerMographFonts() {
@@ -335,9 +407,9 @@ function buildTimedLyric(ctx, text, start, end, opts = {}) {
     const layout = buildLyricLayout(ctx, text, opts);
     const startSec = Number(start) || 0;
     const endSec = Number(end) || 0;
-    const span = Math.max(0.24, endSec - startSec);
+    const span = Math.max(0.12, endSec - startSec);
     const a = startSec;
-    const b = Math.max(a + 0.12, Math.min(endSec - 0.08, startSec + span * 0.92));
+    const b = Math.max(a + Math.min(0.1, span), Math.min(endSec - 0.02, startSec + span * 0.92));
     const wordsByLine = layout.lines.map((l) => l.split(/\s+/).filter(Boolean));
     const weightOf = (w) => brat.syllableWeight(w)
         + (/[,;:]$/.test(w) ? 0.35 : 0)
@@ -772,6 +844,92 @@ function drawVignette(ctx, strength = 0.42) {
     ctx.save();
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
+}
+
+function drawSceneAtmosphere(ctx, t, scene, meta, light = false) {
+    const mood = SCENE_MOODS[scene.type] || meta.accent;
+    const local = t - scene.start;
+
+    const ax = WIDTH * (0.18 + 0.12 * Math.sin(t * 0.24 + scene.start * 0.7));
+    const ay = HEIGHT * (0.22 + 0.1 * Math.cos(t * 0.19 + scene.start * 0.5));
+    const aura = ctx.createRadialGradient(ax, ay, 0, ax, ay, WIDTH * 0.72);
+    aura.addColorStop(0, rgba(mood, light ? 0.035 : 0.12));
+    aura.addColorStop(0.55, rgba(mood, light ? 0.012 : 0.045));
+    aura.addColorStop(1, rgba(mood, 0));
+    ctx.save();
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const bx = WIDTH * (0.82 + 0.08 * Math.cos(t * 0.21 + 1.3));
+    const by = HEIGHT * (0.8 + 0.08 * Math.sin(t * 0.17 + 0.8));
+    const aura2 = ctx.createRadialGradient(bx, by, 0, bx, by, WIDTH * 0.56);
+    aura2.addColorStop(0, rgba(meta.accent, light ? 0.025 : 0.08));
+    aura2.addColorStop(1, rgba(meta.accent, 0));
+    ctx.fillStyle = aura2;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
+
+    const lx = WIDTH * (0.5 + 0.45 * Math.sin(t * 0.14 + scene.start));
+    const leak = ctx.createLinearGradient(lx - 190, 0, lx + 190, HEIGHT * 0.5);
+    leak.addColorStop(0, rgba(mood, 0));
+    leak.addColorStop(0.5, rgba(mood, light ? 0.03 : 0.065));
+    leak.addColorStop(1, rgba(mood, 0));
+    ctx.save();
+    if (!light) ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = leak;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
+    drawSparkles(ctx, t, scene, meta, light);
+
+    if (!light && local >= 0.3 && local <= 1.5) {
+        const p = clamp((local - 0.3) / 1.2);
+        const sx = -WIDTH * 0.6 + WIDTH * 2.2 * easeOutCubic(p);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const band = ctx.createLinearGradient(sx - 140, 0, sx + 140, HEIGHT * 0.4);
+        band.addColorStop(0, 'rgba(255,255,255,0)');
+        band.addColorStop(0.5, 'rgba(255,255,255,.10)');
+        band.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = band;
+        ctx.beginPath();
+        ctx.moveTo(sx - 90, 0);
+        ctx.lineTo(sx + 90, 0);
+        ctx.lineTo(sx - 180 + HEIGHT * 0.52, HEIGHT);
+        ctx.lineTo(sx - 360 + HEIGHT * 0.52, HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    if (!light && UI_SCENES.has(scene.type) && scene.type !== 'comments') {
+        drawParticles(ctx, meta, t, { alpha: 0.18, sizeMul: 0.8 });
+    }
+}
+
+function drawSparkles(ctx, t, scene, meta, light = false) {
+    const rnd = brat.mulberry32(hashOf(`${scene.type}|${scene.start.toFixed(2)}|sparkle`));
+    ctx.save();
+    for (let i = 0; i < 5; i++) {
+        const x = 34 + rnd() * (WIDTH - 68);
+        const y = 48 + rnd() * (HEIGHT - 96);
+        const ph = rnd() * Math.PI * 2;
+        const sp = 0.8 + rnd() * 1.4;
+        const tw = Math.max(0, Math.sin(t * sp + ph));
+        if (tw <= 0.05) continue;
+        const size = (4 + rnd() * 4) * (0.5 + tw * 0.5);
+        const alpha = (light ? 0.10 : 0.26) * tw;
+        const color = i % 2 === 0 ? '#FFFFFF' : (SCENE_MOODS[scene.type] || meta.accent);
+        ctx.globalAlpha = clamp(alpha);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x, y - size);
+        ctx.quadraticCurveTo(x + size * 0.18, y - size * 0.18, x + size, y);
+        ctx.quadraticCurveTo(x + size * 0.18, y + size * 0.18, x, y + size);
+        ctx.quadraticCurveTo(x - size * 0.18, y + size * 0.18, x - size, y);
+        ctx.quadraticCurveTo(x - size * 0.18, y - size * 0.18, x, y - size);
+        ctx.fill();
+    }
     ctx.restore();
 }
 
@@ -1272,6 +1430,24 @@ function drawIcon(ctx, type, x, y, size = 24, color = '#FFFFFF', opts = {}) {
             ctx.lineTo(11, 12.5);
             ctx.stroke();
             break;
+        case 'apple':
+            ctx.beginPath();
+            ctx.moveTo(12, 7.2);
+            ctx.bezierCurveTo(10.6, 6.2, 8.4, 6.4, 7.2, 8.2);
+            ctx.bezierCurveTo(5.4, 10.8, 5.8, 15, 7.8, 18);
+            ctx.bezierCurveTo(8.8, 19.6, 10.2, 20.8, 12, 20.4);
+            ctx.bezierCurveTo(13.8, 20.8, 15.2, 19.6, 16.2, 18);
+            ctx.bezierCurveTo(18.2, 15, 18.6, 10.8, 16.8, 8.2);
+            ctx.bezierCurveTo(15.6, 6.4, 13.4, 6.2, 12, 7.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(12, 7.2);
+            ctx.quadraticCurveTo(12.2, 4.6, 14.8, 4);
+            ctx.quadraticCurveTo(14.6, 6.6, 12, 7.2);
+            ctx.closePath();
+            ctx.fill();
+            break;
         case 'threads':
             ctx.save();
             ctx.font = `700 22px ${SANS}`;
@@ -1284,6 +1460,81 @@ function drawIcon(ctx, type, x, y, size = 24, color = '#FFFFFF', opts = {}) {
             break;
     }
     ctx.restore();
+}
+
+function drawAppBadge(ctx, t, scene, meta) {
+    const spec = APP_BADGES[scene.type];
+    if (!spec) return;
+    const local = t - scene.start;
+    const appear = easeOutCubic(clamp(local / 0.22));
+    if (appear <= 0.01) return;
+    const pop = springOut(clamp(local / 0.46));
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + (hashOf(scene.type) % 7));
+    const light = scene.type === 'chat' || scene.type === 'threads';
+    const r = spec.size / 2;
+    ctx.save();
+    ctx.globalAlpha = appear;
+    ctx.translate(spec.x, spec.y);
+    const scale = 0.78 + 0.22 * pop;
+    ctx.scale(scale, scale);
+    ctx.shadowColor = rgba(spec.color, 0.5 + 0.2 * pulse);
+    ctx.shadowBlur = 14 + 5 * pulse;
+    ctx.fillStyle = light ? 'rgba(255,255,255,.92)' : 'rgba(9,9,15,.68)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = rgba(spec.color, 0.82);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 0.7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = rgba('#FFFFFF', light ? 0.34 : 0.72);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 3.4, -0.65 + t * 0.85, 0.45 + t * 0.85);
+    ctx.stroke();
+    drawIcon(ctx, spec.icon, 0, 0, spec.size * 0.56, spec.color, { lineWidth: 2 });
+    ctx.restore();
+}
+
+function drawIntroIconOrbit(ctx, t) {
+    const apps = [
+        { icon: 'tiktok', color: '#25F4EE' },
+        { icon: 'instagram', color: '#E1306C' },
+        { icon: 'spotify', color: '#1DB954' },
+        { icon: 'youtube', color: '#FF0033' },
+        { icon: 'whatsapp', color: '#25D366' }
+    ];
+    const appear = easeOutCubic(clamp((t - 0.22) / 0.55));
+    if (appear <= 0.01) return;
+    const cx = WIDTH / 2;
+    const cy = 124;
+    const rx = 166;
+    const ry = 76;
+    for (let i = 0; i < apps.length; i++) {
+        const a = apps[i];
+        const ang = -Math.PI / 2 + (i / apps.length) * Math.PI * 2 + t * 0.24;
+        const x = cx + Math.cos(ang) * rx;
+        const y = cy + Math.sin(ang) * ry;
+        const depth = (Math.sin(ang) + 1) / 2;
+        const size = 22 + depth * 7;
+        const r = size / 2;
+        ctx.save();
+        ctx.globalAlpha = appear * (0.5 + 0.42 * depth);
+        ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(8,8,14,.62)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = rgba(a.color, 0.7);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        drawIcon(ctx, a.icon, 0, 0, size, a.color, { lineWidth: 2 });
+        ctx.restore();
+    }
 }
 
 function drawIntro(ctx, t, scene, meta) {
@@ -1320,6 +1571,8 @@ function drawIntro(ctx, t, scene, meta) {
     roundRectPath(ctx, -tile / 2, -tile / 2, tile, tile, 28);
     ctx.stroke();
     ctx.restore();
+
+    drawIntroIconOrbit(ctx, t);
 
     const rows = [
         { y: 222, kind: 'handle' },
@@ -1403,6 +1656,25 @@ function drawStack(ctx, t, scene, meta) {
     const local = t - L.start;
     const cx = WIDTH / 2;
     const cy = HEIGHT / 2 + 8;
+
+    const aura = ctx.createRadialGradient(cx, cy, 30, cx, cy, 330);
+    aura.addColorStop(0, rgba(meta.accent, 0.17 + 0.04 * Math.sin(t * 1.5)));
+    aura.addColorStop(0.6, rgba(meta.accent, 0.05));
+    aura.addColorStop(1, rgba(meta.accent, 0));
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 0.18);
+    ctx.strokeStyle = rgba(meta.accent, 0.24);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 252, 0.15, 1.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 252, Math.PI + 0.15, Math.PI + 1.12);
+    ctx.stroke();
+    ctx.restore();
 
     if (idx > 0) {
         const P = lines[idx - 1];
@@ -2182,7 +2454,7 @@ function drawSpotify(ctx, t, scene, meta) {
     ctx.arc(52, 34, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    drawText(ctx, 'NOW PLAYING', 64, 35, { size: 12, family: MONO, color: g });
+    drawText(ctx, 'NOW PLAYING', 78, 35, { size: 12, family: MONO, color: g });
     drawIcon(ctx, 'dots', 678, 34, 24, 'rgba(255,255,255,.7)');
 
     const artSize = 220 + 3 * kick;
@@ -3567,35 +3839,47 @@ function drawOutro(ctx, t, scene, meta) {
     const cp = easeOutCubic(clamp((local2 - 0.5) / 0.4));
     if (cp > 0.01) {
         ctx.save();
-        ctx.font = `600 14px ${BOLD}`;
-        const gap = 10;
-        const chipH = 38;
+        ctx.font = `600 12px ${BOLD}`;
+        const gap = 8;
+        const chipH = 30;
+        const rowGap = 7;
+        const perRow = 6;
         const items = PLATFORMS.map((p) => {
             const tw = ctx.measureText(p.label).width;
-            return { ...p, w: Math.ceil(58 + tw) };
+            return { ...p, w: Math.ceil(42 + tw) };
         });
-        const totalW = items.reduce((a, b) => a + b.w, 0) + gap * (items.length - 1);
-        let x = cx - totalW / 2;
-        const chipY = 414 + (1 - cp) * 14;
-        for (const it of items) {
-            ctx.save();
-            ctx.globalAlpha = cp;
-            drawPill(ctx, x, chipY - chipH / 2, it.w, chipH, {
-                fill: 'rgba(255,255,255,.09)',
-                stroke: 'rgba(255,255,255,.16)',
-                radius: 19
-            });
-            drawIcon(ctx, it.icon, x + 24, chipY, 18, '#FFFFFF');
-            drawText(ctx, it.label, x + 40, chipY + 0.5, { size: 14, family: BOLD, weight: 600, color: 'rgba(255,255,255,.9)' });
-            ctx.restore();
-            x += it.w + gap;
+        const rows = [];
+        for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
+        const rowHeights = rows.map((row) => row.reduce((a, b) => a + b.w, 0) + gap * Math.max(0, row.length - 1));
+        const maxRowW = Math.max(...rowHeights, 0);
+        const startY = 400 + (1 - cp) * 12;
+        for (let ri = 0; ri < rows.length; ri++) {
+            const row = rows[ri];
+            const rowP = easeOutCubic(clamp((local2 - 0.5 - ri * 0.07) / 0.4));
+            if (rowP <= 0.01) continue;
+            const rowW = row.reduce((a, b) => a + b.w, 0) + gap * Math.max(0, row.length - 1);
+            let x = cx - rowW / 2;
+            const chipY = startY + ri * (chipH + rowGap);
+            for (const it of row) {
+                ctx.save();
+                ctx.globalAlpha = rowP;
+                drawPill(ctx, x, chipY - chipH / 2, it.w, chipH, {
+                    fill: 'rgba(255,255,255,.09)',
+                    stroke: 'rgba(255,255,255,.16)',
+                    radius: 15
+                });
+                drawIcon(ctx, it.icon, x + 18, chipY, 15, it.color || '#FFFFFF');
+                drawText(ctx, it.label, x + 31, chipY + 0.5, { size: 12, family: BOLD, weight: 600, color: 'rgba(255,255,255,.9)' });
+                ctx.restore();
+                x += it.w + gap;
+            }
         }
         ctx.restore();
     }
 
     const cta = easeOutCubic(clamp((local2 - 0.7) / 0.4));
     if (cta > 0) {
-        drawText(ctx, 'Follow untuk video lainnya', cx, 476, {
+        drawText(ctx, 'Follow untuk video lainnya', cx, 478, {
             size: 21,
             family: SANS,
             weight: 500,
@@ -3603,7 +3887,7 @@ function drawOutro(ctx, t, scene, meta) {
             align: 'center',
             alpha: cta
         });
-        drawText(ctx, `mograph • ${meta.botName}   •   ig / wa / yt / spotify`, cx, 516, {
+        drawText(ctx, `mograph • ${meta.botName}   •   ig / tiktok / spotify / yt / wa / x`, cx, 516, {
             size: 13,
             family: MONO,
             color: 'rgba(255,255,255,.4)',
@@ -3629,19 +3913,27 @@ function planScenes({ segments, duration, title, artist = '', botName = 'Mograph
     const brandWord = String(botName || 'Mograph').trim() || 'Mograph';
     const displayTitle = clipText(bv.songTitleOnly(title, artist) || title || 'mograph', 28);
 
+    const firstReal = segments.find((s) => !s.intro)?.start ?? segments[0]?.start ?? Math.min(4, duration * 0.24);
+    const realLines = segments.filter((s) => !s.intro);
+    const lastLyricStart = realLines.reduce((mx, s) => Math.max(mx, s.start), 0);
     let introEnd;
     let outroLen;
     if (duration < 9) {
         introEnd = Math.max(1.1, duration * 0.27);
         outroLen = Math.max(1.6, duration * 0.32);
     } else {
-        const firstReal = segments.find((s) => !s.intro)?.start ?? segments[0]?.start ?? 4;
         introEnd = clamp(firstReal - 0.02, 0.9, 4.0);
         outroLen = clamp(duration * 0.13, 2.8, 4.4);
         introEnd = Math.min(introEnd, duration * 0.24);
     }
+    if (firstReal > 0.25 && introEnd > firstReal - 0.02) {
+        introEnd = Math.max(0.25, Math.min(introEnd, firstReal - 0.02));
+    }
     let outroStart = Math.max(introEnd + 1.2, duration - outroLen);
     if (outroStart > duration - 1.5) outroStart = Math.max(introEnd + 0.8, duration - 1.5);
+    if (lastLyricStart > outroStart + 0.05 && lastLyricStart <= duration - 1.4) {
+        outroStart = Math.min(duration - 0.8, Math.max(outroStart, lastLyricStart + 1.2));
+    }
     if (outroStart <= introEnd + 0.6) outroStart = introEnd + 0.6;
 
     const introItems = [`@${handle}`, displayTitle, 'present', 'NOW!!!'];
@@ -3894,9 +4186,379 @@ function pickScene(plan, t) {
 
 const UI_SCENES = new Set(['chat', 'wa', 'ig', 'yt', 'spotify', 'comments', 'tiktok', 'x', 'telegram', 'discord', 'apple', 'soundcloud', 'threads']);
 
+function transitionStyleFor(type) {
+    return TRANSITION_BY_SCENE[type] || 'fade';
+}
+
+function transitionDurationFor(style, scene) {
+    const base = TRANSITION_DURATIONS[style] || 0.54;
+    const len = Math.max(0.2, Number(scene?.end || 0) - Number(scene?.start || 0));
+    return Math.min(base, Math.max(0.22, len * 0.44));
+}
+
+function drawTransitionLayer(ctx, img, opts = {}) {
+    if (!img) return;
+    const { alpha = 1, scale = 1, tx = 0, ty = 0, filter = null } = opts;
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha);
+    ctx.translate(WIDTH / 2 + tx, HEIGHT / 2 + ty);
+    ctx.scale(scale, scale);
+    ctx.translate(-WIDTH / 2, -HEIGHT / 2);
+    if (filter && 'filter' in ctx) ctx.filter = filter;
+    ctx.drawImage(img, 0, 0, WIDTH, HEIGHT);
+    ctx.restore();
+}
+
+function drawTransitionFrame(ctx, oldCanvas, newCanvas, p, style, meta, scene) {
+    if (!oldCanvas || !newCanvas) {
+        drawTransitionLayer(ctx, newCanvas || oldCanvas, { alpha: 1 });
+        return;
+    }
+    const W = WIDTH;
+    const H = HEIGHT;
+    const prog = clamp(p);
+    const e = easeInOutCubic(prog);
+    const inn = easeOutCubic(prog);
+    const mood = SCENE_MOODS[scene?.type] || meta.accent || DEFAULT_ACCENT;
+    const from = meta.transitionFrom || 'intro';
+    const to = scene?.type || 'scene';
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    if ('filter' in ctx) ctx.filter = 'none';
+
+    const revealNew = (buildPath) => {
+        ctx.save();
+        ctx.beginPath();
+        buildPath();
+        ctx.clip();
+        ctx.drawImage(newCanvas, 0, 0, W, H);
+        ctx.restore();
+    };
+
+    switch (style) {
+        case 'zoom': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 - 0.18 * e, scale: 1 + 0.18 * e });
+            drawTransitionLayer(ctx, newCanvas, { alpha: inn, scale: 1.16 - 0.16 * inn });
+            const fl = Math.pow(Math.sin(Math.PI * prog), 2) * 0.22;
+            if (fl > 0.005) {
+                ctx.fillStyle = `rgba(255,255,255,${fl.toFixed(3)})`;
+                ctx.fillRect(0, 0, W, H);
+            }
+            break;
+        }
+        case 'flash': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            drawTransitionLayer(ctx, newCanvas, { alpha: inn, scale: 1.07 - 0.07 * inn });
+            const fl = Math.pow(Math.sin(Math.PI * prog), 2);
+            const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.72);
+            g.addColorStop(0, `rgba(255,255,255,${(0.58 * fl).toFixed(3)})`);
+            g.addColorStop(0.42, rgba(mood, 0.3 * fl));
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+            break;
+        }
+        case 'slash': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const edge = -W * 0.38 + e * W * 1.76;
+            const skew = H * 0.3;
+            revealNew(() => {
+                ctx.moveTo(-W, 0);
+                ctx.lineTo(edge + skew, 0);
+                ctx.lineTo(edge - skew, H);
+                ctx.lineTo(-W, H);
+                ctx.closePath();
+            });
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.strokeStyle = rgba(mood, 0.55 * (1 - 0.45 * prog));
+            ctx.lineWidth = 22 * (1 - 0.45 * prog) + 4;
+            ctx.beginPath();
+            ctx.moveTo(edge + skew, 0);
+            ctx.lineTo(edge - skew, H);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(255,255,255,${(0.72 * (1 - prog)).toFixed(3)})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(edge + skew, 0);
+            ctx.lineTo(edge - skew, H);
+            ctx.stroke();
+            ctx.restore();
+            break;
+        }
+        case 'orbit': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const r = easeInOutCubic(prog) * 520;
+            if (r > 0.5) {
+                revealNew(() => {
+                    ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+                });
+                ctx.save();
+                ctx.strokeStyle = rgba(mood, 0.8 * (1 - 0.55 * prog));
+                ctx.lineWidth = 7 * (1 - 0.6 * prog) + 2;
+                ctx.shadowColor = rgba(mood, 0.8);
+                ctx.shadowBlur = 18 * (1 - prog);
+                ctx.beginPath();
+                ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            break;
+        }
+        case 'slide-up': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 - 0.28 * e, ty: -H * 0.14 * e });
+            drawTransitionLayer(ctx, newCanvas, { alpha: 1, ty: H * (1 - inn) });
+            const gy = H * (1 - inn) - 30;
+            if (inn < 0.99) {
+                const g = ctx.createLinearGradient(0, gy, 0, gy + 60);
+                g.addColorStop(0, rgba(mood, 0.25));
+                g.addColorStop(1, rgba(mood, 0));
+                ctx.fillStyle = g;
+                ctx.fillRect(0, gy, W, 60);
+            }
+            break;
+        }
+        case 'cinema': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const band = H * e;
+            if (band > 0.5) {
+                revealNew(() => {
+                    ctx.rect(0, (H - band) / 2, W, band);
+                });
+                ctx.save();
+                ctx.fillStyle = rgba(mood, 0.72 * (1 - 0.4 * prog));
+                ctx.fillRect(0, (H - band) / 2 - 1.5, W, 3);
+                ctx.fillRect(0, (H + band) / 2 - 1.5, W, 3);
+                ctx.restore();
+            }
+            break;
+        }
+        case 'plane': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const d = e * (W + H + 70);
+            if (d > 0.5) {
+                revealNew(() => {
+                    ctx.moveTo(W, 0);
+                    ctx.lineTo(W - d, 0);
+                    ctx.lineTo(W, d);
+                    ctx.closePath();
+                });
+                ctx.save();
+                ctx.strokeStyle = rgba(mood, 0.78 * (1 - 0.45 * prog));
+                ctx.lineWidth = 9 * (1 - 0.55 * prog) + 2;
+                ctx.beginPath();
+                ctx.moveTo(W - d, 0);
+                ctx.lineTo(W, d);
+                ctx.stroke();
+                ctx.strokeStyle = `rgba(255,255,255,${(0.6 * (1 - prog)).toFixed(3)})`;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                const ga = Math.sin(Math.PI * prog);
+                if (ga > 0.05) {
+                    ctx.globalAlpha = ga;
+                    drawIcon(ctx, 'telegram', W - d / 2, d / 2, 40, '#FFFFFF');
+                }
+                ctx.restore();
+            }
+            break;
+        }
+        case 'pixel': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const cols = 10;
+            const rows = 7;
+            const cw = W / cols;
+            const ch = H / rows;
+            const rnd = brat.mulberry32(hashOf(`pixel|${from}|${to}`));
+            const blocks = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) blocks.push({ c, r, k: rnd() });
+            }
+            revealNew(() => {
+                for (const b of blocks) {
+                    if (prog * 1.28 > b.k) ctx.rect(b.c * cw, b.r * ch, cw + 0.8, ch + 0.8);
+                }
+            });
+            const ga = (1 - prog) * 0.18;
+            if (ga > 0.01) {
+                ctx.save();
+                ctx.strokeStyle = rgba(mood, ga);
+                ctx.lineWidth = 1;
+                for (let c = 1; c < cols; c++) {
+                    ctx.beginPath();
+                    ctx.moveTo(c * cw, 0);
+                    ctx.lineTo(c * cw, H);
+                    ctx.stroke();
+                }
+                for (let r = 1; r < rows; r++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, r * ch);
+                    ctx.lineTo(W, r * ch);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+            break;
+        }
+        case 'wave': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const top = H + 120 - e * (H + 240);
+            const wavePath = (offset, amp, phase) => {
+                const baseY = top + offset;
+                ctx.moveTo(0, H);
+                for (let x = 0; x <= W; x += 16) {
+                    const y = baseY + Math.sin(x * 0.021 + phase) * amp;
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(W, H);
+                ctx.closePath();
+            };
+            revealNew(() => wavePath(0, 18, prog * Math.PI * 5));
+            ctx.save();
+            ctx.strokeStyle = rgba(mood, 0.75 * (1 - 0.35 * prog));
+            ctx.lineWidth = 4;
+            ctx.shadowColor = rgba(mood, 0.7);
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            wavePath(0, 18, prog * Math.PI * 5);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(255,255,255,${(0.38 * (1 - prog)).toFixed(3)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            wavePath(-16, 12, prog * Math.PI * 5 + 1.2);
+            ctx.stroke();
+            ctx.restore();
+            break;
+        }
+        case 'focus': {
+            const ob = (2.4 * e);
+            const nb = (3 * (1 - inn));
+            drawTransitionLayer(ctx, oldCanvas, {
+                alpha: 1 - 0.24 * e,
+                scale: 1 + 0.045 * e,
+                filter: ob > 0.08 ? `blur(${ob.toFixed(1)}px)` : null
+            });
+            drawTransitionLayer(ctx, newCanvas, {
+                alpha: inn,
+                scale: 1.08 - 0.08 * inn,
+                filter: nb > 0.08 ? `blur(${nb.toFixed(1)}px)` : null
+            });
+            const lx = -W * 0.4 + e * W * 1.8;
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            const g = ctx.createLinearGradient(lx - 130, 0, lx + 130, H);
+            g.addColorStop(0, 'rgba(255,255,255,0)');
+            g.addColorStop(0.5, rgba(mood, 0.26 * (1 - 0.5 * prog)));
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(lx, 0);
+            ctx.lineTo(lx + 130, 0);
+            ctx.lineTo(lx - 50, H);
+            ctx.lineTo(lx - 180, H);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            break;
+        }
+        case 'panel': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const y = H * (1 - inn);
+            if (inn < 0.999) {
+                revealNew(() => {
+                    ctx.rect(0, y, W, H - y + 1);
+                });
+            } else {
+                drawTransitionLayer(ctx, newCanvas, { alpha: 1 });
+            }
+            ctx.fillStyle = rgba(mood, 0.72 * (1 - 0.3 * prog));
+            ctx.fillRect(0, y - 1.5, W, 3);
+            break;
+        }
+        case 'pop': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 - 0.45 * e });
+            const sc = 0.84 + 0.16 * springOut(clamp(prog * 1.25));
+            drawTransitionLayer(ctx, newCanvas, { alpha: Math.min(1, prog * 2.2), scale: sc });
+            const ringP = (prog * 2) % 1;
+            if (prog < 0.75) {
+                ctx.save();
+                ctx.strokeStyle = rgba(mood, 0.45 * (1 - ringP));
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(W / 2, H / 2, 80 + 190 * easeOutCubic(ringP), 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            break;
+        }
+        case 'strip': {
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 - 0.3 * e, tx: -W * 0.08 * e });
+            const bands = 6;
+            const bh = H / bands;
+            revealNew(() => {
+                for (let i = 0; i < bands; i++) {
+                    const k = clamp((prog * 1.35 - (i / bands) * 0.3) / 0.7);
+                    const vw = W * easeOutCubic(k);
+                    if (vw > 0.5) ctx.rect(W - vw, i * bh, vw, bh + 0.8);
+                }
+            });
+            const sx = -90 + e * (W + 180);
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            const g = ctx.createLinearGradient(sx - 70, 0, sx + 70, 0);
+            g.addColorStop(0, 'rgba(255,255,255,0)');
+            g.addColorStop(0.5, rgba(mood, 0.28 * (1 - 0.4 * prog)));
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(sx - 70, 0, 140, H);
+            ctx.restore();
+            break;
+        }
+        case 'glitch':
+        default: {
+            if (style === 'fade') {
+                drawTransitionLayer(ctx, oldCanvas, { alpha: 1 - prog });
+                drawTransitionLayer(ctx, newCanvas, { alpha: prog });
+                break;
+            }
+            drawTransitionLayer(ctx, oldCanvas, { alpha: 1 });
+            const slices = 14;
+            const sh = H / slices;
+            const phase = Math.floor(prog * 16);
+            const rnd = brat.mulberry32(hashOf(`glitch|${from}|${to}|${phase}`));
+            for (let i = 0; i < slices; i++) {
+                const order = rnd();
+                const dx = (rnd() * 2 - 1) * (1 - prog) * 48;
+                const appear = clamp((prog * 1.5 - order * 0.45) / 0.55);
+                if (appear <= 0.01) continue;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, i * sh, W, sh + 1);
+                ctx.clip();
+                ctx.globalAlpha = appear;
+                ctx.drawImage(newCanvas, dx, 0, W, H);
+                ctx.restore();
+            }
+            const fx = brat.mulberry32(hashOf(`glitch-fx|${from}|${to}|${phase}`));
+            const cuts = 8;
+            for (let i = 0; i < cuts; i++) {
+                const y = fx() * H;
+                const h = 2 + fx() * 9;
+                ctx.fillStyle = i % 2 === 0 ? rgba(mood, 0.24 * (1 - prog * 0.35)) : `rgba(255,255,255,${(0.16 * (1 - prog * 0.4)).toFixed(3)})`;
+                ctx.fillRect(0, y, W, h);
+            }
+            break;
+        }
+    }
+    ctx.restore();
+}
+
 function drawFrame(ctx, t, plan, meta) {
     const scene = pickScene(plan, t);
-    const sceneChanged = Boolean(meta.lastRenderScene) && meta.lastRenderScene !== scene;
+    const prevScene = meta.lastRenderScene;
+    const sceneChanged = Boolean(prevScene) && prevScene !== scene;
     if (sceneChanged && meta.fadeCanvas && meta.fadeCtx) {
         const fctx = meta.fadeCtx;
         fctx.save();
@@ -3907,6 +4569,10 @@ function drawFrame(ctx, t, plan, meta) {
         fctx.drawImage(ctx.canvas, 0, 0, WIDTH, HEIGHT);
         fctx.restore();
         meta.fadeActive = true;
+        meta.transitionFrom = prevScene.type;
+        meta.transitionKind = transitionStyleFor(scene.type);
+        meta.transitionStart = t;
+        meta.transitionDur = transitionDurationFor(meta.transitionKind, scene);
     }
     if (meta.lastRenderScene !== scene) meta.lastRenderScene = scene;
 
@@ -3923,54 +4589,60 @@ function drawFrame(ctx, t, plan, meta) {
         sctx.shadowOffsetY = 0;
         sctx.clearRect(0, 0, WIDTH, HEIGHT);
         drawScene(sctx, t, scene, meta);
+        drawAppBadge(sctx, t, scene, meta);
         sctx.restore();
     } else {
         drawScene(ctx, t, scene, meta);
+        drawAppBadge(ctx, t, scene, meta);
     }
 
     const ui = UI_SCENES.has(scene.type);
-    const localStart = Math.max(0, t - scene.start);
-    const crossDur = 0.32;
-    const entering = scene.type !== 'intro' && Boolean(meta.fadeActive) && Boolean(meta.fadeCanvas) && localStart < crossDur;
-    const enterRaw = scene.type === 'intro' ? clamp((t + 0.12) / 0.42) : clamp(localStart / crossDur);
-    const enterE = easeOutCubic(enterRaw);
-    const alpha = scene.type === 'intro'
-        ? easeOutCubic(clamp(t / 0.38))
-        : entering ? easeInOutCubic(clamp(localStart / crossDur)) : 1;
-    const zoom = 1 + 0.03 * (1 - enterE);
+    const isIntro = scene.type === 'intro';
+    const enabledTransitions = Boolean(meta.fadeActive) && Boolean(meta.fadeCanvas);
+    const transStart = Number(meta.transitionStart || 0);
+    const transDur = Math.max(0.01, Number(meta.transitionDur || 0.32));
+    const entering = !isIntro && enabledTransitions && (t - transStart) < transDur;
+    const transP = entering ? clamp((t - transStart) / transDur) : 1;
+    const introRaw = isIntro ? clamp((t + 0.12) / 0.42) : 1;
+    const introE = easeOutCubic(introRaw);
+    const zoom = isIntro ? 1 + 0.03 * (1 - introE) : 1;
     const camScale = 1.006 + 0.006 * Math.sin(t * 0.21);
     const dx = Math.sin(t * 0.31) * (ui ? 1.2 : 2.6);
     const dy = Math.cos(t * 0.23) * (ui ? 0.9 : 1.9);
     const rot = ui ? 0 : Math.sin(t * 0.17) * 0.0035;
-    const blur = 2.5 * (1 - enterE);
+    const blur = isIntro ? 2.5 * (1 - introE) : 0;
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.filter = 'none';
-    if (entering) {
-        ctx.drawImage(meta.fadeCanvas, 0, 0, WIDTH, HEIGHT);
-    } else {
-        ctx.fillStyle = '#050507';
-        ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    }
+    ctx.fillStyle = '#050507';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.restore();
 
     if (sc) {
-        ctx.save();
-        ctx.globalAlpha = clamp(alpha);
-        ctx.translate(WIDTH / 2 + dx, HEIGHT / 2 + dy);
-        ctx.rotate(rot);
-        ctx.scale(zoom * camScale, zoom * camScale);
-        ctx.translate(-WIDTH / 2, -HEIGHT / 2);
-        if (blur > 0.12 && 'filter' in ctx) ctx.filter = `blur(${blur.toFixed(1)}px)`;
-        ctx.drawImage(sc, 0, 0, WIDTH, HEIGHT);
-        ctx.restore();
+        if (entering) {
+            drawTransitionFrame(ctx, meta.fadeCanvas, sc, transP, meta.transitionKind || transitionStyleFor(scene.type), meta, scene);
+        } else {
+            ctx.save();
+            ctx.globalAlpha = isIntro ? easeOutCubic(clamp(t / 0.38)) : 1;
+            ctx.translate(WIDTH / 2 + dx, HEIGHT / 2 + dy);
+            ctx.rotate(rot);
+            ctx.scale(zoom * camScale, zoom * camScale);
+            ctx.translate(-WIDTH / 2, -HEIGHT / 2);
+            if (blur > 0.12 && 'filter' in ctx) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+            ctx.drawImage(sc, 0, 0, WIDTH, HEIGHT);
+            ctx.restore();
+        }
     }
 
-    if (meta.fadeActive && localStart >= crossDur) meta.fadeActive = false;
+    if (meta.fadeActive && !entering) meta.fadeActive = false;
 
     const lightScene = scene.type === 'chat' || scene.type === 'threads';
+    if (!entering && scene.type !== 'intro' && scene.type !== 'outro') {
+        drawSceneAtmosphere(ctx, t, scene, meta, lightScene);
+    }
+
     const noises = meta.noise || [];
     if (noises.length) {
         const n = noises[Math.floor(t * 12) % noises.length];
@@ -4041,7 +4713,7 @@ async function renderFrames({ tempDir, plan, meta, duration, fps, audioPath, aud
     }
 }
 
-async function makeMographVideo({
+async function makeMographVideoInline({
     audioBuffer, audioExt = 'mp3', lyricsText = '', syncedLyrics = '', plainLyrics = '',
     title = '', artist = '', accent = null, offsetSec = 0, startSec = 0, endSec = null, botName = null
 } = {}) {
@@ -4103,6 +4775,10 @@ async function makeMographVideo({
             fadeCtx: null,
             lastRenderScene: null,
             fadeActive: false,
+            transitionFrom: null,
+            transitionKind: null,
+            transitionStart: 0,
+            transitionDur: 0.32,
             noise: [],
             particles: makeParticles(34),
             energy: null,
@@ -4172,9 +4848,14 @@ async function makeMographVideo({
     }
 }
 
+async function makeMographVideo(args = {}) {
+    return require('./mediaRenderWorker').runMediaRender('mograph', args);
+}
+
 module.exports = {
     WIDTH, HEIGHT, FPS, DEFAULT_ACCENT, CHAT_BLUE, SPOTIFY_GREEN,
-    registerMographFonts, prepareSegments, planScenes, prepareScenes, drawScene, drawFrame, splitBubbles, makeMographVideo
+    registerMographFonts, prepareSegments, planScenes, prepareScenes, drawScene, drawFrame, splitBubbles,
+    makeMographVideo, makeMographVideoInline
 };
 
 

@@ -12,7 +12,7 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-128%20file%20%C2%B7%20429%20command-FF5DA2)
+![Plugins](https://img.shields.io/badge/plugins-131%20file%20%C2%B7%20438%20command-FF5DA2)
 ![Panel](https://img.shields.io/badge/panel-liquid%20glass-3D8BFF)
 
 </div>
@@ -56,7 +56,7 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 128 file • 429 command
+- **Plugin:** 131 file • 438 command
 - **Kategori:** 15
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
@@ -94,6 +94,9 @@ Kondisi saat ini:
 - **Auto Jadwal Sholat:** jadwal sholat otomatis per grup + audio adzan, dengan sumber Bimas Islam Kemenag via MyQuran dan audio IslamCan.
 - **Primbon Jawa:** cek weton, ramalan jodoh, tafsir mimpi, dan arti nama dengan scraping data dari Primbon.com.
 - **Brat Sticker:** buat stiker WebP bertema cover BRAT dari teks lewat `.brat` / `.brats`, default latar putih dan warna bisa diatur.
+- **Fake Chat WhatsApp:** buat gambar canvas fake chat WA lewat `.fakechat` / `.fakewa` — bubble kiri/kanan, tema gelap/terang, jam otomatis, dan avatar artwork.
+- **iPhone Quick Chat (IQC):** buat gambar chat ala iPhone / iMessage lewat `.iqc` / `.quickchat` — Dynamic Island, bubble biru/abu, tema terang/gelap, dan avatar artwork.
+- **VS Code Lyric Video:** buat video lirik bergaya VS Code vertikal lewat `.vscode` / `.code` — tema gelap dengan kode JavaScript asli multi-fungsi (`rapikan`, `pecah`, `segmen`, `bagianAwal/Inti/Akhir`, `rangkai`), syntax highlight warna natural (bukan pink blok), effects kata/transisi halus, lirik panjang wrap, kamera vertikal mulus, terminal bertahap, dan final card.
 - **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
 - **Lyric Video (Kinetic):** buat video lirik animasi kinetic typography ala referensi lewat `.lyricvideo` — kata muncul satu per satu, font bervariasi, intro album cover, warna aksen custom.
 - **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, TikTok, Instagram, X, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, panel komentar, iMessage, dan outro glitch + follow card dengan artwork bot.
@@ -124,6 +127,9 @@ Kondisi saat ini:
 - Menambahkan fitur **Auto Jadwal Sholat** (`.autojadwalsholat`) dengan jadwal Bimas Islam Kemenag via MyQuran dan audio adzan IslamCan.
 - Menambahkan fitur **Primbon Jawa** (`.primbon`) untuk weton, ramalan jodoh, tafsir mimpi, dan arti nama dari Primbon.com.
 - Menambahkan fitur **Brat Sticker** (`.brat` / `.brats`) untuk membuat stiker WebP teks gaya cover BRAT, default putih dengan warna custom.
+- Menambahkan fitur **Fake Chat WhatsApp** (`.fakechat` / `.fakewa`) untuk membuat gambar fake chat WA lewat canvas dengan bubble kiri/kanan, tema gelap/terang, jam otomatis, dan avatar artwork.
+- Menambahkan fitur **iPhone Quick Chat (IQC)** (`.iqc` / `.quickchat` / `.iphonechat`) untuk membuat gambar chat ala iPhone/iMessage dengan Dynamic Island, bubble biru/abu, tema terang/gelap, dan avatar artwork.
+- Menambahkan fitur **VS Code Lyric Video** (`.vscode` / `.code` / `.codeeditor`) untuk membuat video MP4 vertikal 720×1280 dengan kode JavaScript asli multi-fungsi, syntax highlight natural, lirik panjang wrap, efek kata/transisi halus (sweep, sparks, spotlight, ghost blur), kamera vertikal mulus, terminal diagnostik bertahap, dan card penutup.
 - Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
 - Menambahkan fitur **Lyric Video (Kinetic)** (`.lyricvideo`) untuk membuat video lirik animasi kinetic typography dengan album cover intro, kata per kata, dan warna aksen custom.
 - Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, TikTok, IG, X, chat, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, komentar, dan outro.
@@ -595,6 +601,141 @@ Semua hasil berupa **stiker WebP 512×512** (bukan gambar biasa).
 - Service: `src/lib/services/brat.js`
 - Plugin: `src/plugins/tools/brat.js`
 
+### Fake Chat WhatsApp
+
+Membuat **gambar fake chat WhatsApp** berukuran lebar 720px (tinggi menyesuaikan jumlah pesan) lewat canvas.
+
+```text
+.fakechat <Nama Kontak> | <kiri>: <pesan> | <kanan>: <pesan>
+.fakewa <Nama Kontak> | <kiri>: <pesan> | <kanan>: <pesan>
+```
+
+Bisa juga ditulis per baris (Enter):
+```text
+.fakechat Raka
+dia: Halo, lagi apa?
+aku: Cuma lagi ngopi
+dia: Gpp, cuma kangen aja 😋
+aku: Yaudah sini main
+```
+
+Label sisi:
+- **Kiri (masuk):** `dia:`, `kamu:`, `teman:`, `kiri:`, `masuk:` — atau label nama kontak, mis. `Raka:`.
+- **Kanan (keluar):** `aku:`, `saya:`, `kanan:`, `keluar:`.
+- **Tanpa label** otomatis bergantian kiri/kanan.
+- Pemisah bubble: garis baru atau `|`.
+
+Opsi:
+- `--terang` / `--light` — tema WhatsApp terang (default gelap).
+- `--jam 09.41` / `--time 09:41` — atur jam awal bubble; jam berikutnya bertambah 1 menit.
+- `--judul Raka` / `--title Raka` — set nama kontak manual.
+
+Contoh:
+```text
+.fakechat Raka | dia: Halo | aku: Hai
+.fakechat Raka --terang --jam 20:15
+dia: udah makan?
+aku: belum
+```
+
+Detail:
+- Bubble masuk memakai warna `#202C33`, bubble keluar `#005C4B`, ekor bubble, centang ganda biru, timestamp otomatis, header `online`, avatar artwork `assets/issei-art.jpg` (fallback inisial berwarna), status bar, dan input `Ketik pesan`; font dan proporsi mengikuti tampilan WhatsApp asli, tinggi canvas mengikuti jumlah pesan.
+- Mendukung multiline dalam satu bubble dengan menulis `\n` di teks pesan.
+- Maksimal **24 bubble**, **400 karakter per bubble**, total **3000 karakter**.
+- Bisa juga reply pesan teks lalu ketik `.fakechat` untuk memakai teks pesan tersebut.
+- Output JPEG dikirim sebagai gambar WhatsApp dengan caption ringkas.
+- Service: `src/lib/services/fakeChat.js`
+- Plugin: `src/plugins/tools/fakechat.js`
+
+### iPhone Quick Chat (IQC)
+
+Membuat **gambar chat ala iPhone / iMessage** (Quick Chat) lewat canvas, lebar 720px dengan tinggi menyesuaikan jumlah pesan.
+
+```text
+.iqc <Nama Kontak> | <kiri>: <pesan> | <kanan>: <pesan>
+.quickchat <Nama Kontak> | <kiri>: <pesan> | <kanan>: <pesan>
+.iphonechat <Nama Kontak> | <kiri>: <pesan> | <kanan>: <pesan>
+```
+
+Contoh per baris:
+```text
+.iqc Raka
+dia: Halo, lagi apa?
+aku: Cuma lagi ngopi
+dia: Enak dong 😋
+aku: Yaudah sini main
+```
+
+Label sisi dan pemisah sama dengan `.fakechat`:
+- **Kiri (masuk):** `dia:`, `kamu:`, `teman:`, `kiri:`, `masuk:`, atau nama kontak.
+- **Kanan (keluar):** `aku:`, `saya:`, `kanan:`, `keluar:`.
+- Tanpa label → otomatis bergantian kiri/kanan.
+- Pemisah bubble: garis baru atau `|`.
+
+Opsi:
+- `--gelap` / `--dark` — tema iPhone gelap (default terang).
+- `--jam 20:15` / `--time 20:15` — atur jam status bar dan label waktu chat.
+- `--judul Raka` / `--title Raka` — set nama kontak manual.
+
+Detail:
+- Tampilan iPhone: status bar dengan Dynamic Island, jam, sinyal, Wi-Fi, baterai; header center dengan avatar artwork `assets/issei-art.jpg`, nama kontak + chevron, tombol kembali biru, dan ikon FaceTime.
+- Bubble masuk abu-abu (`#E9E9EB` terang / `#26252A` gelap), bubble keluar biru iMessage (`#0A84FF`) dengan ekor bubble, plus status `Terkirim` di bawah pesan keluar terakhir.
+- Input bar `iMessage` dengan tombol plus, waveform audio biru, dan home indicator iPhone.
+- Mendukung multiline dalam satu bubble dengan menulis `\n`.
+- Maksimal **24 bubble**, **400 karakter per bubble**, total **3000 karakter**.
+- Bisa reply pesan teks lalu ketik `.iqc` untuk memakai teks pesan tersebut.
+- Output JPEG dikirim sebagai gambar WhatsApp dengan caption ringkas.
+- Service: `src/lib/services/quickChat.js`
+- Plugin: `src/plugins/tools/iqc.js`
+
+### VS Code Lyric Video
+
+Membuat **video MP4 bergaya VS Code** yang mengetik lirik lagu secara sinkron, sebagai command terpisah dari `.mograph`.
+
+**Mode otomatis (judul lagu / link YouTube):**
+```text
+.vscode Hindia Evaluasi
+.vscode https://youtube.com/watch?v=...
+.vscode The Vamps Somebody To You --start 00:00 --end 00:35
+.code Hindia Evaluasi
+.codeeditor Hindia Evaluasi
+```
+
+**Mode manual (reply audio + lirik):**
+```text
+.vscode --judul Somebody To You --artis The Vamps | I used to wanna be a billionaire | but every time I look at you
+```
+
+Atau per baris:
+```text
+.vscode --judul Somebody To You --artis The Vamps
+I used to wanna be a billionaire
+but every time I look at you
+all the lights are shining bright
+and I just don’t care at all...
+```
+
+Opsi:
+- `--start <waktu>` / `--end <waktu>` — potong durasi video.
+- `--offset <detik>` — geser waktu lirik.
+- `--judul <judul>` / `--artis <artis>` — metadata untuk mode manual.
+- `--doc` — kirim sebagai dokumen MP4.
+
+Detail:
+- Video vertikal **720×1280** (9:16) bertema code editor gelap: title bar, tab `<judul>.js` + `perasaan.js`, breadcrumb, gutter line number, syntax highlight JavaScript natural (keyword lavender, fungsi biru, string sage, angka amber, komentar redup) tanpa blok pink.
+- File yang ditampilkan adalah **kode JavaScript asli yang bisa dijalankan**: helper `rapikan`, `pecah`, dan `segmen` memproses teks; `bagianAwal`, `bagianInti`, dan `bagianAkhir` menyusun segmen lirik; `rangkai` mengurutkan hasil; lalu `console.log` mencetak lagu. Baris lirik secarafisik disisipkan sebagai string di fungsi masing-masing.
+- Lirik panjang otomatis dibungkus menjadi beberapa baris editor dengan indentasi lanjutan, jadi tidak ada lompatan pan horizontal dan semua kata tetap terbaca.
+- Kamera bergerak **vertikal halus** dengan transisi berbasis jarak baris; kata aktif mendapat highlight hangat + spotlight + spark, kata yang sudah lewat menjadi ghost redup+blur, baris sekitar blur, tepi editor fade, dan ada sweep cahaya saat pindah baris.
+- Lirik diketik baris demi baris tepat mengikuti timestamp LRC: prefix/kutip baris langsung tampil, hanya isi lirik yang dianimasikan dengan tempo adaptif yang seimbang antar baris (dibatasi kecepatan min/maks dan tetap selesai sebelum baris berikutnya); lirik yang belum waktunya belum ditampilkan.
+- Panel terminal bergaya ombak: ribbon gelombang bergerak di background dan teks/prompt berayun halus mengikuti waktu.
+- Panel terminal muncul bertahap dari bawah dengan efek ombak halus: tab `MASALAH`/`KELUARAN`/`KONSOL DEBUG`/`TERMINAL`, log diagnostik generik (`galat`/`awas`) per baris tertentu, prompt `~/<artis>`, command `node <judul>.js`, status selesai, dan kode keluar.
+- Setelah baris lirik terakhir mulai tampil, kamera perlahan zoom-out memperlihatkan lebih banyak baris, lalu crossfade ke **final card**: snapshot jendela editor lengkap (sidebar explorer, code, terminal, status bar magenta) di atas, judul lagu besar, baris `// Artis • exit code: 0/2`, dan waveform pink-lavender animasi.
+- Mode otomatis memakai `resolveSong()` dan `fetchLyrics()` dari `bratVideo.js` (LRCLIB, prioritas lirik sinkron); segmen intro judul dibuang agar tidak duplikat. Mode manual menerima audio kiriman/reply + lirik biasa atau LRC bertimestamp.
+- Render video berat dijalankan di worker thread dengan antrean (`src/lib/services/mediaRenderWorker.js`) agar bot tetap responsif.
+- Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×1280**, **30fps**, `+faststart`, thumbnail JPEG final card, audio sinkron dengan potongan.
+- Service: `src/lib/services/vscodeVideo.js` (renderer UI: `src/lib/services/vscodeCanvas.js`)
+- Plugin: `src/plugins/tools/vscode.js`
+
 ### Brat Video
 
 Membuat **video lirik bergaya BRAT** (frame teks BRAT + audio lagu) dalam format MP4.
@@ -647,6 +788,8 @@ Contoh lirik multi-baris / LRC:
 - `--doc` — kirim hasil sebagai dokumen MP4 (lebih mudah diunduh)
 - Bisa hex `#RRGGBB`/`#RGB` atau nama warna seperti `pink`, `hitam`, `putih`, `hijau`, `biru`, `kuning`, `ungu`, `oranye`, `abu`, `lime`, `cyan`, `emas`, `navy`, `tosca`.
 
+Setiap scene aplikasi memakai ikon brand masing-masing: badge orb berwarna di header/sudut scene, orbit ikon di intro, dan dock ikon di outro.
+
 **Detail proses:**
 - Sumber lagu otomatis: pencarian YouTube via `yt-search`; audio diunduh berurutan `yt-dlp` → `y2down.cc` → `ytmp4.si` → `flvto.world`, diulang sampai 2 putaran bila semua gagal. `yt-dlp` dipakai lebih dulu bila tersedia.
 - Sumber lirik otomatis: LRCLIB (`https://lrclib.net/api/search`), memilih hasil dengan `syncedLyrics` bila tersedia dan durasi paling cocok dengan audio (durasi audio diukur aktual via ffprobe sebelum mencari lirik); fallback ke `plainLyrics`.
@@ -660,6 +803,7 @@ Contoh lirik multi-baris / LRC:
 - Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, 720×720, 30fps, `+faststart`, dengan metadata `seconds`, `width`, `height` disertakan saat dikirim. Audio dinormalisasi (`aresample=async=1:first_pts=0`) agar mulai tepat di detik 0. Default dikirim sebagai video; gunakan `--doc` atau fallback otomatis untuk menerima file MP4 yang lebih mudah diunduh.
 - Batas default: durasi maksimal **10 menit** dan audio maksimal **25 MB**. Lebih dari batas durasi akan dipotong.
 - File sementara dihapus otomatis setelah render.
+- Render video berat dijalankan di worker thread terpisah dengan antrean (`src/lib/services/mediaRenderWorker.js`) agar event loop bot tetap responsif saat render berlangsung.
 - Service: `src/lib/services/bratVideo.js`
 - Plugin: `src/plugins/tools/bratvideo.js`
 
@@ -714,6 +858,7 @@ Lirik LRC bertimestamp juga didukung:
 - Font memakai font sistem yang diregistrasi ke canvas: Nimbus Sans, Nimbus Sans Narrow, URW Gothic, C059, Nimbus Mono PS, Z003, dan Noto Color Emoji (dengan fallback Arial/DejaVu).
 - Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×720**, **30fps**, `+faststart`, audio mulai tepat di detik 0.
 - Batas default mengikuti `config.bratVideo`: maksimal 10 menit dan audio 25 MB.
+- Render video berat dijalankan di worker thread terpisah dengan antrean (`src/lib/services/mediaRenderWorker.js`) agar event loop bot tetap responsif saat render berlangsung.
 - Service: `src/lib/services/lyricVideo.js`
 - Plugin: `src/plugins/tools/lyricvideo.js`
 
@@ -741,7 +886,7 @@ Opsi:
 - `--doc` — kirim hasil sebagai dokumen MP4.
 
 **Scene yang dipakai (berurutan, otomatis dibagi per durasi):**
-- **Intro** — latar artwork blur + partikel, kata italic glow muncul satu per satu (`@handle`, judul, `present`, `NOW!!!`).
+- **Intro** — latar artwork blur + partikel, orbit ikon aplikasi (TikTok, Instagram, Spotify, YouTube, WhatsApp), kata italic glow muncul satu per satu (`@handle`, judul, `present`, `NOW!!!`).
 - **Kinetic stack** — baris lirik bertumpuk besar dengan font italic, glow aksen, dan reveal per kata.
 - **TikTok FYP** — artwork full-bleed Ken Burns, tab `Mengikuti`/`Untuk Kamu`, rail aksi kanan (like/komentar/simpan/share + jumlah), avatar follow, piringan berputar, caption `@handle`, hashtag, music ticker, dan progress bar.
 - **Kartu Instagram** — story ring + avatar artwork, kartu post dengan Ken Burns, lirik reveal, love burst + floating hearts, action row, likes, caption mengetik, dan music ticker.
@@ -756,17 +901,21 @@ Opsi:
 - **Threads** — tema terang, logo Threads, avatar artwork + verified badge, `@handle`, lirik bergaya post, baris suka/balasan/repost/share, dan kolom balasan.
 - **Comments** — lirik utama di atas + panel komentar yang meluncur naik, tab `Teratas`/`Terbaru`, komentar diketik dengan avatar, like, dan scroll halus.
 - **iMessage** — tampilan chat terang: bubble masuk abu-abu di kiri, bubble keluar biru di kanan, indikator mengetik, dan input `Message`.
-- **Outro** — reveal judul bergaya metalik + stroke aksen + chromatic glitch, lalu kartu follow berisi avatar artwork, nama bot, search bar `@handle` mengetik, dan chip platform.
+- **Outro** — reveal judul bergaya metalik + stroke aksen + chromatic glitch, lalu kartu follow berisi avatar artwork, nama bot, search bar `@handle` mengetik, dan dock dua baris berisi semua platform dengan ikon berwarna sesuai aplikasinya.
 
 **Detail proses:**
 - Sumber lagu & lirik otomatis memakai `resolveSong()` dan `fetchLyrics()` dari `bratVideo.js` (LRCLIB, yt-dlp/y2down/ytmp4.si/flvto).
 - Lirik LRC dipotong sesuai `--start`/`--end`; lirik tanpa timestamp dibagi rata sepanjang durasi.
 - Teks lirik dirapikan otomatis (kutip/tanda baca, kapitalisasi kalimat, tag LRC dibuang, `...` → `…`), dipenggal seimbang dengan prioritas 1–2 baris, dan kata muncul tepat di timestamp tanpa menunggu jeda reveal.
 - Segmen dikelompokkan per ±4–6 detik lalu dipetakan ke siklus platform `stack → TikTok → Instagram → X → Spotify → WhatsApp → YouTube → Telegram → Discord → Apple Music → SoundCloud → Comments → iMessage → Threads` (rotasi ditentukan judul/artis/durasi).
-- Transisi antarsegmen memakai crossfade penuh 0,32 detik (bukan fade dari hitam) dengan zoom/blur halus, camera drift ringan, text shadow lembut, dan baris lirik lama memudar sambil bergeser saat baris baru masuk; easing tanpa overshoot dan reaksi energi audio diredam agar gerakan tidak berlebihan.
+- Transisi antarsegmen tidak monoton: tiap jenis scene punya gaya masuk sendiri — `zoom` (kinetic stack), `glitch` (TikTok/outro), `flash` (Instagram), `slash` (X), `orbit` (Spotify), `slide-up` (WhatsApp), `cinema` (YouTube), `plane` (Telegram), `pixel` (Discord), `focus` (Apple Music), `wave` (SoundCloud), `panel` (Comments), `pop` (iMessage), dan `strip` (Threads). Durasi transisi adaptif 0,46–0,64 detik (dibatasi 44% durasi scene) dengan kilatan, garis sweep, ikon pesawat, wave, grid, atau potongan glitch sesuai gayanya, camera drift ringan, dan easing tanpa overshoot.
+- Setiap scene aplikasi menampilkan badge ikon aplikasi yang sesuai (TikTok, Instagram, Spotify, WhatsApp, YouTube, Telegram, Apple Music, Comments, iMessage, kinetic stack) dengan ring warna brand; ikon Apple Music digambar khusus sebagai bagian dari `drawIcon`.
+- Efek visual tambahan: mood warna per platform, soft light leak bergerak, shine sweep saat scene masuk, sparkle twinkle, partikel ambient, serta aura + ring berputar di kinetic stack — semua halus tanpa hentakan beat berlebihan.
+- Sinkronisasi lirik: pemilihan LRCLIB mempertimbangkan judul, artis, dan durasi audio; intro tidak memotong lirik pertama dan baris terakhir tidak terpotong outro selama masih ada ruang durasi.
 - Artwork `assets/issei-art.jpg` dipakai untuk backdrop blur, avatar, kartu post, album art, dan kartu follow.
 - Teks memakai font sistem (Nimbus Sans Regular/Bold/BoldItalic/Narrow, URW Gothic, Nimbus Mono PS, Noto Color Emoji) yang diregistrasi ke canvas.
 - Output: **MP4 H.264 + AAC 160kbps 44.1kHz stereo**, **720×552** (rasio 4:3 seperti referensi), **30fps**, `+faststart`, thumbnail JPEG, audio sinkron dengan potongan.
+- Render video berat dijalankan di worker thread terpisah dengan antrean (`src/lib/services/mediaRenderWorker.js`) agar event loop bot tetap responsif saat render berlangsung.
 - Service: `src/lib/services/mograph.js`
 - Plugin: `src/plugins/tools/mograph.js`
 
@@ -912,7 +1061,7 @@ Alias: `.weton`, `.primbonjawa`.
 | --- | --- |
 | Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk` |
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
-| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.mograph`, `.ping`, `.hd`, `.s`, `.toimg` |
+| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.mograph`, `.fakechat`, `.fakewa`, `.iqc`, `.quickchat`, `.iphonechat`, `.vscode`, `.code`, `.codeeditor`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
 | Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme`, `.autojadwalsholat` |
 | Primbon | `.primbon weton 27-12-1998`, `.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999`, `.primbon mimpi ular masuk rumah`, `.primbon nama Manzxy` |

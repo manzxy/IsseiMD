@@ -507,7 +507,7 @@ function prepareSegments({ syncedLyrics, plainLyrics, lyricsText, title, offsetS
     return bv.buildSegments({ syncedLyrics, plainLyrics, lyricsText, durationSec: duration, title, offsetSec });
 }
 
-async function makeLyricVideo({
+async function makeLyricVideoInline({
     audioBuffer, audioExt = 'mp3', lyricsText = '', syncedLyrics = '', plainLyrics = '',
     title = '', artist = '', coverBuffer = null, accent = null,
     offsetSec = 0, startSec = 0, endSec = null
@@ -694,9 +694,13 @@ async function renderFrames({ tempDir, files, themes, bgImg, coverImg, displayTi
     }
 }
 
+async function makeLyricVideo(args = {}) {
+    return require('./mediaRenderWorker').runMediaRender('lyricVideo', args);
+}
+
 module.exports = {
     WIDTH, HEIGHT, FPS, MAX_REVEAL_SEC, DEFAULT_ACCENT, THEMES,
     registerKineticFonts, splitWords, buildKineticLayout, themeSet, makeBackground, drawBackground, drawZigzag, drawVinyl,
     drawSparkle, drawMarquee, drawAlbumScene, drawKineticLine, computeWordTimes,
-    fetchCover, prepareSegments, makeLyricVideo
+    fetchCover, prepareSegments, makeLyricVideo, makeLyricVideoInline
 };

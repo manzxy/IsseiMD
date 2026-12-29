@@ -198,10 +198,30 @@ function lrclibScore(item, { cleaned, artist, durationSec }) {
     if (item.plainLyrics) score += 5;
     score += Math.min(25, count * 0.4);
     if (synCount && plainCount && synCount < plainCount * 0.7) score -= 20;
-    const d = Math.abs(Number(item.duration || 0) - Number(durationSec || 0));
-    if (durationSec && item.duration) score += Math.max(0, 40 - d);
-    if (artist && String(item.artistName || '').toLowerCase().includes(String(artist).toLowerCase())) score += 15;
-    if (cleanSongTitle(item.trackName || '').toLowerCase() === cleaned.toLowerCase()) score += 10;
+
+    const candTitle = cleanSongTitle(item.trackName || '').toLowerCase();
+    const wantedTitle = String(cleaned || '').toLowerCase();
+    if (candTitle && wantedTitle) {
+        if (candTitle === wantedTitle) score += 30;
+        else if (candTitle.includes(wantedTitle) || wantedTitle.includes(candTitle)) score += 15;
+        else score -= 12;
+    }
+
+    if (artist) {
+        const a = String(artist).toLowerCase();
+        const ca = String(item.artistName || '').toLowerCase();
+        if (ca && ca.includes(a)) score += 20;
+        else if (ca) score -= 8;
+    }
+
+    if (durationSec && item.duration) {
+        const d = Math.abs(Number(item.duration) - Number(durationSec));
+        if (d <= 2) score += 70;
+        else if (d <= 5) score += 55;
+        else if (d <= 10) score += 35;
+        else if (d <= 20) score += 10;
+        else score -= Math.min(60, (d - 20) * 1.5);
+    }
     return score;
 }
 
@@ -476,7 +496,7 @@ async function probeAudioBuffer(buffer, ext = 'mp3') {
     }
 }
 
-async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', syncedLyrics = '', plainLyrics = '', title = '', bg = brat.DEFAULT_BG, ink = null, offsetSec = 0, startSec = 0, endSec = null, onProgress = null } = {}) {
+async function makeVideoInline({ audioBuffer, audioExt = 'mp3', lyricsText = '', syncedLyrics = '', plainLyrics = '', title = '', bg = brat.DEFAULT_BG, ink = null, offsetSec = 0, startSec = 0, endSec = null, onProgress = null } = {}) {
     if (!audioBuffer?.length) throw new Error('Audio kosong.');
     const c = cfg();
     if (audioBuffer.length > c.maxAudioBytes) throw new Error(`Ukuran audio terlalu besar (maks ${Math.round(c.maxAudioBytes / 1024 / 1024)} MB).`);
@@ -536,8 +556,12 @@ async function makeVideo({ audioBuffer, audioExt = 'mp3', lyricsText = '', synce
     }
 }
 
+async function makeVideo(args = {}) {
+    return require('./mediaRenderWorker').runMediaRender('bratVideo', args);
+}
+
 module.exports = {
     LRCLIB_SEARCH, DEFAULT_VIDEO_SIZE, DEFAULT_FPS, MAX_DURATION_SEC, MAX_AUDIO_BYTES,
     cfg, extractVideoId, extFromMime, cleanSongTitle, songTitleOnly, artistFromTitle, parseTimeInput, formatClock, clipSegments, parseLrc, plainLines, clipLyric,
-    buildSegments, fetchLyrics, resolveSong, probeDuration, probeAudioBuffer, makeVideo
+    buildSegments, fetchLyrics, resolveSong, probeDuration, probeAudioBuffer, makeVideo, makeVideoInline
 };
