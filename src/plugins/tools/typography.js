@@ -137,7 +137,7 @@ async function produce(sock, m, ctx, photos, quality) {
 module.exports = {
     name: 'Typography Video',
     command: ['typography', 'typo'],
-    category: 'tools',
+    category: 'canvas',
     limit: 1,
     description: 'Buat video typography aesthetic dari beberapa foto (1080p60 / ringan 720p30)',
     usage: 'Kirim foto satu per satu lalu ketik .typography — atau reply foto dengan caption .typography [ringan]',

@@ -707,6 +707,7 @@ async function safeMedia(sock, content) {
  */
 const thumbCache = new Map();        // url -> { buf, until }
 const THUMB_OK_MS = 6 * 3600 * 1000, THUMB_FAIL_MS = 5 * 60 * 1000;
+const BUILTIN_THUMB_URL = 'https://lunara.softbotz.my.id/f/IoiSOS6jIVV4.jpeg';
 
 /**
  * Thumbnail KECIL untuk disematkan di pesan (maks ±300px, JPEG ≤ 40 KB).
@@ -727,17 +728,29 @@ async function shrink(buf) {
     return null;
 }
 
+const LOCAL_THUMB_READY = path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb-ad.jpg');
 let localThumbCache;
+try { localThumbCache = fs.readFileSync(LOCAL_THUMB_READY); } catch { localThumbCache = undefined; }
+if (localThumbCache) {
+    const until = Date.now() + THUMB_OK_MS;
+    thumbCache.set(BUILTIN_THUMB_URL, { buf: localThumbCache, until });
+    thumbCache.set('', { buf: localThumbCache, until });
+}
+let localThumbPromise = null;
 async function getLocalThumb() {
     if (localThumbCache !== undefined) return localThumbCache;
-    try {
-        const buf = await fs.promises.readFile(path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png'));
-        localThumbCache = await shrink(buf);
-    } catch (err) {
-        logWarn('ADREPLY', `Thumbnail lokal gagal dimuat: ${err.message}`);
-        localThumbCache = null;
-    }
-    return localThumbCache;
+    if (localThumbPromise) return localThumbPromise;
+    localThumbPromise = (async () => {
+        try {
+            const buf = await fs.promises.readFile(path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png'));
+            localThumbCache = await shrink(buf);
+        } catch (err) {
+            logWarn('ADREPLY', `Thumbnail lokal gagal dimuat: ${err.message}`);
+            localThumbCache = null;
+        }
+        return localThumbCache;
+    })().finally(() => { localThumbPromise = null; });
+    return localThumbPromise;
 }
 
 async function fetchThumb(url) {
@@ -745,10 +758,14 @@ async function fetchThumb(url) {
     const cacheKey = String(url || '');
     const hit = thumbCache.get(cacheKey);
     if (hit && hit.until > Date.now()) return hit.buf;
+
     let buf = null;
-    if (url) {
+    const isBuiltin = !cacheKey || cacheKey === BUILTIN_THUMB_URL;
+    if (isBuiltin) {
+        buf = await getLocalThumb();
+    } else {
         try {
-            const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 6000, maxContentLength: 3 * 1024 * 1024, maxRedirects: 5 });
+            const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 2500, maxContentLength: 3 * 1024 * 1024, maxRedirects: 3 });
             buf = await shrink(Buffer.from(res.data));
         } catch (err) { logWarn('ADREPLY', `Thumbnail gagal diunduh (${err.message}), pakai thumbnail lokal`); }
     }
@@ -894,8 +911,10 @@ function attachRichHelpers(sock) {
     sock.sendCard = async (jid, text, info = {}, quoted = null) => {
         const { mentions, contextInfo, fileName, thumbnailUrl } = info || {};
         const card = config.card || {};
-        const base = await getFakeDoc(sock);
-        const thumb = await fetchThumb(thumbnailUrl || card.thumbnailUrl || config.thumbnailUrl);
+        const [base, thumb] = await Promise.all([
+            getFakeDoc(sock),
+            fetchThumb(thumbnailUrl || card.thumbnailUrl || config.thumbnailUrl)
+        ]);
         const doc = proto.Message.DocumentMessage.create({
             ...base,
             fileName: fileName || card.fileName || config.botName,

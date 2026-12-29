@@ -3,7 +3,7 @@ const { renderFakeChat, parseFakeChatInput, usage } = require('../../lib/service
 module.exports = {
     name: 'Fake Chat WhatsApp',
     command: ['fakechat', 'fakewa', 'faketchat'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat gambar canvas fake chat WhatsApp dari teks',
     usage: '.fakechat <Nama> | <kiri>: <pesan> | <kanan>: <pesan>',
     limit: 0,

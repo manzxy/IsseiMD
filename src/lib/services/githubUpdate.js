@@ -119,21 +119,28 @@ function formatUpdate({ repo, branch, compare, head, test = false }) {
         commits.length,
         Number(compare?.total_commits ?? compare?.ahead_by ?? commits.length) || commits.length
     );
-    const shown = commits.slice(0, 8).map((commit, i) => {
-        const message = String(commit?.commit?.message || '').split('\n')[0].trim() || '(tanpa pesan)';
-        const author = commit?.commit?.author?.name || commit?.author?.login || '-';
-        return `${i + 1}. *${message}*\n   👤 ${author}`;
+    const trim = (value, max) => {
+        const text = String(value || '').replace(/\s+/g, ' ').trim();
+        return text.length > max ? `${text.slice(0, max - 1).trim()}…` : text;
+    };
+    const shown = commits.slice(0, 6).map((commit, i) => {
+        const message = trim(String(commit?.commit?.message || '').split('\n')[0] || '(tanpa pesan)', 92);
+        const author = trim(commit?.commit?.author?.name || commit?.author?.login || '-', 30);
+        return `*${i + 1}. ${message}*\n     👤 ${author}`;
     });
-    if (total > shown.length) shown.push(`_...dan ${total - shown.length} commit lainnya_`);
+    if (total > shown.length) shown.push(`_…dan ${total - shown.length} commit lainnya_`);
 
     const files = Array.isArray(compare?.files) ? compare.files.filter((f) => f?.filename) : [];
     const statusLabel = { added: 'baru', modified: 'ubah', removed: 'hapus', renamed: 'rename', copied: 'copy', changed: 'ubah' };
     const statusIcon = { added: '➕', modified: '✏️', removed: '➖', renamed: '🔁', copied: '📄', changed: '✏️' };
-    const fileLines = files.slice(0, 12).map((f) => {
+    const fileLines = files.slice(0, 10).map((f) => {
         const st = String(f.status || 'modified');
-        return `• ${statusIcon[st] || '✏️'} \`${f.filename}\` _(${statusLabel[st] || st})_ \`+${Number(f.additions) || 0} -${Number(f.deletions) || 0}\``;
+        const adds = Number(f.additions) || 0;
+        const dels = Number(f.deletions) || 0;
+        const diff = `+${adds} −${dels}`;
+        return `• ${statusIcon[st] || '✏️'} \`${f.filename}\`  _${statusLabel[st] || st}_  \`${diff}\``;
     });
-    if (files.length > 12) fileLines.push(`• _...dan ${files.length - 12} file lainnya_`);
+    if (files.length > 10) fileLines.push(`• _…dan ${files.length - 10} file lainnya_`);
 
     const folderCounts = new Map();
     for (const f of files) {
@@ -145,9 +152,9 @@ function formatUpdate({ repo, branch, compare, head, test = false }) {
     }
     const folderLines = [...folderCounts.entries()]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .slice(0, 8)
-        .map(([folder, count]) => `• ${folder} (${count})`);
-    if (folderCounts.size > 8) folderLines.push(`• _...dan ${folderCounts.size - 8} folder lainnya_`);
+        .slice(0, 6)
+        .map(([folder, count]) => `• \`${folder}\`  ×${count}`);
+    if (folderCounts.size > 6) folderLines.push(`• _…dan ${folderCounts.size - 6} folder lainnya_`);
 
     const commitTime = commits.at(-1)?.commit?.author?.date || head?.commit?.author?.date || '';
     let timeText = '';
@@ -160,19 +167,25 @@ function formatUpdate({ repo, branch, compare, head, test = false }) {
     }
 
     const url = compare?.html_url || head?.html_url || `https://github.com/${repo}`;
-    return (
-        `🚀 *${test ? 'TEST GITHUB UPDATE' : 'GITHUB UPDATE'}*\n` +
-        `━━━━━━━━━━━━━━\n` +
-        `📦 *Repo*   : ${repo}\n` +
-        `🌿 *Branch* : ${branch}\n` +
-        `🔢 *Commit* : ${total} perubahan\n` +
-        (timeText ? `🕒 *Waktu*  : ${timeText}\n` : '') +
-        (files.length ? `📊 *Ringkasan*: ${files.length} file • ${folderCounts.size} folder\n` : '') +
-        `\n✨ *Daftar Commit*\n${shown.join('\n\n')}` +
-        (folderLines.length ? `\n\n📁 *Folder terdampak*\n${folderLines.join('\n')}` : '') +
-        (fileLines.length ? `\n\n📄 *File berubah*\n${fileLines.join('\n')}` : '') +
-        `\n\n🔗 ${url}`
-    );
+    const rule = '━━━━━━━━━━━━━━━━━━';
+    const stats = `📊 *${total} commit*   •   📄 *${files.length} file*` +
+        (folderCounts.size ? `   •   📁 *${folderCounts.size} folder*` : '');
+    const blocks = [
+        test ? '🧪 *TEST GITHUB UPDATE*' : '🚀 *GITHUB UPDATE*',
+        rule,
+        `📦 *${repo}*`,
+        `🌿 Branch  \`${branch}\``,
+        timeText ? `🕒 ${timeText}` : null,
+        '',
+        stats,
+        '',
+        `✨ *${total > 1 ? 'Daftar Commit' : 'Commit'}*`,
+        shown.join('\n\n'),
+        folderLines.length ? `\n📁 *Folder Terdampak*\n${folderLines.join('\n')}` : null,
+        fileLines.length ? `\n📄 *File Berubah*\n${fileLines.join('\n')}` : null,
+        `\n🔗 *Lihat perubahan*\n${url}`
+    ];
+    return blocks.filter((v) => v !== null).join('\n');
 }
 
 async function sendToChannel(text) {
@@ -206,7 +219,19 @@ async function check({ force = false, test = false } = {}) {
         }
 
         if (test) {
-            const caption = formatUpdate({ repo: c.repo, branch: c.branch, compare: { commits: [head], total_commits: 1 }, head, test: true });
+            let compare = { commits: [head], total_commits: 1, html_url: head.html_url };
+            try {
+                const detail = await ghFetch(`/repos/${c.repo}/commits/${encodeURIComponent(head.sha)}`);
+                if (detail?.sha) {
+                    compare = {
+                        commits: [detail],
+                        total_commits: 1,
+                        files: detail.files || [],
+                        html_url: detail.html_url || head.html_url
+                    };
+                }
+            } catch {}
+            const caption = formatUpdate({ repo: c.repo, branch: c.branch, compare, head, test: true });
             await sendToChannel(caption);
             c.lastCheck = Date.now();
             markDirty();

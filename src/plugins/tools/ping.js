@@ -7,6 +7,7 @@
  */
 const os = require('os');
 const fs = require('fs');
+const path = require('path');
 const config = require('../../config');
 const { groupCache } = require('../../lib/core/jid');
 const { getActiveJadibots } = require('../../lib/bot/jadibotManager');
@@ -72,17 +73,15 @@ function registerFonts() { A.registerFonts(); }
 async function getLogo(L) {
     if (cachedLogo) return cachedLogo;
     try {
+        const small = path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb-ad.jpg');
+        const local = fs.existsSync(small) ? small : path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
+        cachedLogo = await L.loadImage(local);
+        return cachedLogo;
+    } catch { /* coba remote */ }
+    try {
         cachedLogo = await L.loadImage(config.thumbnailUrl);
-    } catch (e) {
+    } catch {
         cachedLogo = 'error';
-    }
-    if (cachedLogo === 'error') {
-        try {
-            const localLogo = require('node:path').join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
-            cachedLogo = await L.loadImage(localLogo);
-        } catch (e) {
-            cachedLogo = 'error';
-        }
     }
     return cachedLogo;
 }

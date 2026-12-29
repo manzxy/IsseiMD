@@ -3,7 +3,7 @@ const { renderQuickChat, parseQuickChatInput, usage } = require('../../lib/servi
 module.exports = {
     name: 'iPhone Quick Chat',
     command: ['iqc', 'quickchat', 'iphonechat'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat gambar canvas chat ala iPhone / iMessage (Quick Chat)',
     usage: '.iqc <Nama> | <kiri>: <pesan> | <kanan>: <pesan>',
     limit: 0,

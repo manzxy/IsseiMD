@@ -233,6 +233,15 @@ const legend = () => [
 
 const footer = () => `✦ ${config.footerText} ✦`;
 
+let menuImageCache;
+try {
+    const localImage = path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
+    menuImageCache = fs.existsSync(localImage) ? fs.readFileSync(localImage) : null;
+} catch { menuImageCache = null; }
+function loadMenuImage() {
+    return menuImageCache;
+}
+
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * ALL MENU
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
@@ -511,11 +520,7 @@ module.exports = {
             config.menu?.useButtons !== false &&
             typeof sock.sendUniversalButton === 'function';
 
-        let menuImage = null;
-        try {
-            const localImage = path.join(__dirname, '..', '..', '..', 'assets', 'issei-thumb.png');
-            if (fs.existsSync(localImage)) menuImage = fs.readFileSync(localImage);
-        } catch { menuImage = null; }
+        let menuImage = loadMenuImage();
         if (!menuImage) menuImage = config.menu?.imageUrl || config.thumbnailUrl || null;
 
         /* SEND MESSAGE */

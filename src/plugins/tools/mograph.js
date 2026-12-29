@@ -185,7 +185,6 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
         `⚙️ *Render:* ${result.width}×${result.height} • ${result.fps}fps\n` +
         `🎬 *Scene:* ${sceneSummary(result)}\n` +
         (offsetSec ? `↔️ *Offset lirik:* ${offsetSec > 0 ? '+' : ''}${offsetSec} dtk\n` : '') +
-        (songSource ? `🛰️ *Sumber lagu:* ${songSource}\n` : '') +
         (result.clipped ? `✂️ *Potongan:* ${bratVideo.formatClock(result.clipStart)} – ${bratVideo.formatClock(result.clipEnd)}\n` : '')
     );
 }
@@ -207,7 +206,7 @@ async function processOptions(raw) {
 module.exports = {
     name: 'Mograph Video',
     command: ['mograph', 'mg', 'mographvideo'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat video motion graphics ala TikTok edit (intro, kinetic stack, IG, chat, Spotify, WA, YouTube, komentar, glitch outro)',
     usage: '.mograph <judul lagu/link>  |  reply audio + .mograph <lirik>',
     limit: 1,

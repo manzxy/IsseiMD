@@ -59,9 +59,7 @@ module.exports = {
                 `👤 *Channel:* ${String(data.author || '-').slice(0, 80)}\n` +
                 `⏱️ *Durasi:* ${data.durationText || '-'}\n` +
                 `🎞️ *Kualitas:* ${data.quality}\n` +
-                `💾 *Ukuran:* ${ukuran}\n` +
-                `🌐 *Sumber:* ${data.source || BASE}\n` +
-                `🔗 ${url}`;
+                `💾 *Ukuran:* ${ukuran}`;
 
             const kirimDoc = asDoc || data.buffer.length > 64 * 1024 * 1024;
             if (kirimDoc) {

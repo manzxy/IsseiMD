@@ -183,8 +183,7 @@ module.exports = {
 
             const caption = [
                 '🎬 *FACEBOOK VIDEO*',
-                `📦 Kualitas: ${quality} · ${fmtMB(buf.length)}`,
-                `🔗 https://www.facebook.com/reel/${id}`
+                `📦 Kualitas: ${quality} · ${fmtMB(buf.length)}`
             ].join('\n');
 
             return await sock.sendMessage(from, { video: buf, caption }, { quoted: m });

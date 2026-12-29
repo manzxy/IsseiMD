@@ -12,7 +12,7 @@ Roleplay waifu/husbu, AI Gemini, AI UHD Wink, Typography Video, jadibot multi-se
 ![zapo-js](https://img.shields.io/badge/zapo--js-1.12.2-25D366?logo=whatsapp&logoColor=white)
 ![Module](https://img.shields.io/badge/module-CommonJS-f7df1e)
 ![Version](https://img.shields.io/badge/version-8.11.2-blue)
-![Plugins](https://img.shields.io/badge/plugins-131%20file%20%C2%B7%20438%20command-FF5DA2)
+![Plugins](https://img.shields.io/badge/plugins-135%20file%20%C2%B7%20452%20command-FF5DA2)
 ![Panel](https://img.shields.io/badge/panel-liquid%20glass-3D8BFF)
 
 </div>
@@ -56,8 +56,8 @@ WhatsApp (zapo-js) → handler (filter/akses) → plugins (fitur)
 Kondisi saat ini:
 
 - **Versi:** 8.11.2
-- **Plugin:** 131 file • 438 command
-- **Kategori:** 15
+- **Plugin:** 135 file • 452 command
+- **Kategori:** 17
 - **Runtime:** Node.js 22.x, PM2 `IsseiMD`
 - **Mata uang bot:** Rupiah (Rp)
 
@@ -90,6 +90,7 @@ Kondisi saat ini:
 - **Profile canvas** dengan foto profil WhatsApp, statistik, pasangan sesuai gender, level, mood, dan caption teks lengkap.
 - **Cek SN** `.ceksn` dengan tombol copy.
 - **Notifikasi GitHub:** commit baru di repo GitHub dikirim otomatis ke channel WhatsApp dengan daftar file/folder yang berubah.
+- **Script GitHub:** tampilkan source code yang dipakai bot ini lewat `.sc` — info repo, struktur utama, daftar file, cari file, dan ambil isi file dari GitHub (untuk semua pengguna).
 - **Gate akses:** user wajib bergabung ke channel dan grup resmi sebelum memakai bot; pengecualian owner, jadibot, dan sewa bot.
 - **Auto Jadwal Sholat:** jadwal sholat otomatis per grup + audio adzan, dengan sumber Bimas Islam Kemenag via MyQuran dan audio IslamCan.
 - **Primbon Jawa:** cek weton, ramalan jodoh, tafsir mimpi, dan arti nama dengan scraping data dari Primbon.com.
@@ -97,6 +98,10 @@ Kondisi saat ini:
 - **Fake Chat WhatsApp:** buat gambar canvas fake chat WA lewat `.fakechat` / `.fakewa` — bubble kiri/kanan, tema gelap/terang, jam otomatis, dan avatar artwork.
 - **iPhone Quick Chat (IQC):** buat gambar chat ala iPhone / iMessage lewat `.iqc` / `.quickchat` — Dynamic Island, bubble biru/abu, tema terang/gelap, dan avatar artwork.
 - **VS Code Lyric Video:** buat video lirik bergaya VS Code vertikal lewat `.vscode` / `.code` — tema gelap dengan kode JavaScript asli multi-fungsi (`rapikan`, `pecah`, `segmen`, `bagianAwal/Inti/Akhir`, `rangkai`), syntax highlight warna natural (bukan pink blok), effects kata/transisi halus, lirik panjang wrap, kamera vertikal mulus, terminal bertahap, dan final card.
+- **SoundCloud Downloader:** cari dan unduh audio SoundCloud lewat `.soundcloud` / `.scsearch` — pencarian via SoundCloud public API, scrape `soundcloud-downloader.net` untuk unduhan, fallback `yt-dlp`, opsi 128/320 kbps dan dokumen MP3.
+- **Cari TikTok:** cari video TikTok lewat `.ttsearch` / `.tts` menggunakan TikWM, tampilkan daftar bernomor (judul, author, durasi, views, likes, comment, share), lalu unduh dengan membalas pesan hasil memakai nomor (`1` = video, `1 mp3` = audio).
+- **Lyric Canvas:** buat gambar lyric card 1080×1080 lewat `.canvas` / `.lyriccanvas` — lirik otomatis dari judul lagu atau lirik manual, artwork SoundCloud, background blur, glass card, dan waveform dekoratif.
+- **Kategori menu SEARCH & CANVAS:** `.scsearch`, `.ytsearch`, `.bing` masuk kategori **SEARCH**; `.canvas`, `.brat`, `.bratvideo`, `.lyricvideo`, `.mograph`, `.vscode`, `.typography`, `.fakechat`, `.iqc` masuk kategori **CANVAS**.
 - **Brat Video:** buat video lirik lagu bergaya BRAT dari judul/link YouTube atau audio + lirik manual lewat `.bratvideo`.
 - **Lyric Video (Kinetic):** buat video lirik animasi kinetic typography ala referensi lewat `.lyricvideo` — kata muncul satu per satu, font bervariasi, intro album cover, warna aksen custom.
 - **Mograph Video:** buat video motion graphics ala TikTok edit lewat `.mograph` — intro glow, kinetic stack 3D, TikTok, Instagram, X, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, panel komentar, iMessage, dan outro glitch + follow card dengan artwork bot.
@@ -130,6 +135,12 @@ Kondisi saat ini:
 - Menambahkan fitur **Fake Chat WhatsApp** (`.fakechat` / `.fakewa`) untuk membuat gambar fake chat WA lewat canvas dengan bubble kiri/kanan, tema gelap/terang, jam otomatis, dan avatar artwork.
 - Menambahkan fitur **iPhone Quick Chat (IQC)** (`.iqc` / `.quickchat` / `.iphonechat`) untuk membuat gambar chat ala iPhone/iMessage dengan Dynamic Island, bubble biru/abu, tema terang/gelap, dan avatar artwork.
 - Menambahkan fitur **VS Code Lyric Video** (`.vscode` / `.code` / `.codeeditor`) untuk membuat video MP4 vertikal 720×1280 dengan kode JavaScript asli multi-fungsi, syntax highlight natural, lirik panjang wrap, efek kata/transisi halus (sweep, sparks, spotlight, ghost blur), kamera vertikal mulus, terminal diagnostik bertahap, dan card penutup.
+- Menambahkan fitur **SoundCloud Downloader** (`.soundcloud` / `.scdl` / `.scmp3`) dengan pencarian `.scsearch` / `.scs`, pemilihan hasil dengan membalas pesan daftar memakai nomor, scrape `soundcloud-downloader.net`, fallback `yt-dlp`, pilihan kualitas 128/320 kbps, dan mode kirim sebagai dokumen MP3.
+- Menambahkan fitur **Cari TikTok** (`.ttsearch` / `.tts` / `.tiktoksearch` / `.ttcari`) dengan sumber TikWM `https://tikwm.com/api/feed/search/`, hasil bernomor tanpa URL, cache per pesan 10 menit, serta unduh dengan membalas pesan hasil memakai nomor (`1` video, `1 mp3` audio). Semua fitur TikTok (pencarian, unduhan video/HD/carousel/MP3, profil) digabung dalam `src/plugins/downloader/tiktok.js`.
+- Menambahkan fitur **Lyric Canvas** (`.canvas` / `.lyriccanvas` / `.lirikcanvas` / `.canvaslirik`) untuk membuat gambar lyric card 1080×1080 dari judul lagu atau lirik manual.
+- Menambahkan fitur **Script GitHub** (`.sc`) untuk menampilkan source code yang dipakai bot: info repo, struktur utama, daftar file, pencarian file, dan mengambil file dari repository GitHub ini; tersedia untuk semua pengguna.
+- Command `.sc` pada plugin SoundCloud dihapus dan diganti menjadi fitur Script GitHub; alias SoundCloud sekarang `.soundcloud`, `.scdl`, `.scmp3`.
+- Menambahkan kategori menu **SEARCH** dan **CANVAS**; plugin pencarian dipindahkan ke SEARCH dan plugin media/canvas (Brat, Brat Video, Lyric Video, Mograph, VS Code, Typography, Fake Chat, IQC, Lyric Canvas) dikelompokkan ke CANVAS.
 - Menambahkan fitur **Brat Video** (`.bratvideo`) untuk membuat video lirik lagu bergaya BRAT dengan audio dari YouTube atau audio yang dikirim pengguna.
 - Menambahkan fitur **Lyric Video (Kinetic)** (`.lyricvideo`) untuk membuat video lirik animasi kinetic typography dengan album cover intro, kata per kata, dan warna aksen custom.
 - Menambahkan fitur **Mograph Video** (`.mograph`) untuk membuat video motion graphics ala TikTok edit dengan scene intro, kinetic stack, TikTok, IG, X, chat, Spotify, WhatsApp, YouTube, Telegram, Discord, Apple Music, SoundCloud, Threads, komentar, dan outro.
@@ -862,6 +873,100 @@ Lirik LRC bertimestamp juga didukung:
 - Service: `src/lib/services/lyricVideo.js`
 - Plugin: `src/plugins/tools/lyricvideo.js`
 
+### SoundCloud Downloader
+
+Mengunduh audio dari track SoundCloud publik lewat `.soundcloud`, baik memakai link track maupun judul lagu.
+
+```text
+.scsearch Hindia Evaluasi
+.scs Hindia Evaluasi --n 10
+→ balas pesan hasil dengan: 1
+→ balas pesan hasil dengan: 1 canvas
+.soundcloud https://soundcloud.com/artist/track
+.soundcloud https://soundcloud.com/artist/track --128
+.soundcloud Hindia Evaluasi
+.soundcloud Hindia Evaluasi --doc
+```
+
+Cari lagu lalu unduh hasilnya:
+- `.scsearch <judul>` / `.scs <judul>` — menampilkan daftar hasil bernomor (judul, artis, durasi, jumlah play), tanpa link.
+- `.scsearch <judul> --n 10` — batasi jumlah hasil 1–10 (default 5).
+- **Balas (reply) pesan daftar hasil dengan nomor**, mis. `1` — unduh audio hasil tersebut.
+- **Balas `1 canvas`** pada pesan daftar hasil — buat Lyric Canvas dari hasil tersebut.
+- `.soundcloud <link / judul>` — unduh langsung tanpa lewat daftar pencarian.
+
+Opsi:
+- `--320` — kualitas 320 kbps MP3 (default).
+- `--128` — kualitas 128 kbps MP3, lebih cepat dan hemat data.
+- `--doc` — kirim audio sebagai dokumen MP3, bukan voice/audio biasa.
+
+**Detail proses:**
+- Sumber scrape utama: `https://www.soundcloud-downloader.net`
+  - `POST /api/resolve` dengan `{ url, format: 'MP3', quality: '320kbps' | '128kbps' }` untuk metadata (judul, artis, durasi, artwork) dan `job_id`/`downloadUrl`.
+  - Bila status belum siap, service mem-poll `GET /api/status/<job>/`.
+  - Berkas diambil dari `GET /api/file/<job>`; unduhan memakai Range paralel 4 koneksi per 1 MB bila server mendukung `Accept-Ranges`, dengan fallback unduhan biasa.
+- Fallback otomatis: `yt-dlp --extract-audio --audio-format mp3 --audio-quality 0` bila situs scrape gagal atau berkas tidak bisa diunduh.
+- Pencarian lagu di `https://soundcloud.com/search?q=` dibaca lewat endpoint publik `api-v2.soundcloud.com/search/tracks`; service mengambil `client_id` publik dari asset JS `soundcloud.com` lalu memilih kandidat berdasarkan kecocokan judul, artis, dan urutan hasil. Fungsi: `searchTracks()` di `src/lib/services/soundcloud.js`.
+- Hasil pencarian disimpan per chat dan per ID pesan selama 10 menit; membalas pesan daftar dengan nomor memilih track dari pesan tersebut (bukan dari command nomor).
+- Link yang diterima: `soundcloud.com`, `m.soundcloud.com`, `on.soundcloud.com`, atau teks yang berisi URL SoundCloud. Link playlist/album saat ini ditolak dengan pesan agar mengirim link satu track.
+- Output dikirim sebagai audio MP3 (atau dokumen dengan `--doc`), dengan artwork/kartu info berisi judul, artis, durasi, ukuran, dan kualitas.
+- Batas ukuran berkas: 150 MB. Timeout unduhan situs: hingga 180 detik, dengan retry per request/chunk.
+- Service: `src/lib/services/soundcloud.js`
+- Plugin: `src/plugins/downloader/soundcloud.js`
+
+### Cari & Unduh TikTok
+
+Mencari video TikTok publik lalu menampilkan daftar hasil bernomor lewat `.ttsearch` / `.tts`.
+
+```text
+.ttsearch hindia evaluasi
+.tts hindia evaluasi --n 10
+→ balas pesan hasil dengan: 1
+→ balas pesan hasil dengan: 1 mp3
+```
+
+**Cara pilih hasil:**
+- Balas (reply) pesan daftar hasil dengan angka, mis. `1` → unduh video TikTok hasil tersebut.
+- Balas `1 mp3` → ambil audio MP3 hasil tersebut.
+- Pilihan hanya berlaku bila membalas pesan daftar hasil yang sesuai; command `.tt <nomor>` tanpa reply ditolak.
+
+**Detail proses:**
+- Sumber pencarian: TikWM `https://tikwm.com/api/feed/search/?keywords=<query>&count=<n>&cursor=<n>` (halaman `https://tikwm.com/`).
+- Plugin menormalkan hasil: `video_id`, judul, author (`nickname`, `unique_id`, avatar), durasi, cover, statistik (play, like, comment, share, download, collect), waktu buat, dan URL internal track.
+- Search dibatasi 1–10 hasil (default 5), dengan throttle ±1,15 detik dan retry otomatis bila TikWM membalas `Free Api Limit: 1 request/second.`.
+- Hasil disimpan per chat dan per ID pesan selama 10 menit; balasan `1` / `1 mp3` mengambil video/audio dari daftar yang dibalas.
+- Output pencarian hanya menampilkan judul, author, durasi, dan statistik; URL/link tidak dikirim ke chat.
+- Optimasi kecepatan: hasil pencarian TikWM langsung dipakai untuk unduhan (tanpa request resolve kedua), cache query pencarian 5 menit, video yang sudah H.264/AAC langsung dikirim tanpa re-encode, video H.264 tanpa audio hanya di-mux dengan `-c:v copy`, dan audio musik hanya diunduh bila video tidak punya audio.
+- Semua scraper TikTok — pencarian TikWM, unduhan video/HD/carousel/MP3, profil publik, dan hook balasan — digabung dalam satu file `src/plugins/downloader/tiktok.js` tanpa file service TikTok terpisah.
+- Plugin: `src/plugins/downloader/tiktok.js` (semua fitur TikTok: search, download, MP3, profil)
+
+### Lyric Canvas
+
+Membuat gambar kartu lirik 1080×1080 bergaya glass card lewat `.canvas` / `.lyriccanvas`.
+
+```text
+.canvas Hindia Evaluasi
+.canvas Malam Ini | malam ini kita menari | sampai pagi nanti | jangan lepas tanganku
+→ dari hasil .scsearch: balas pesan daftar dengan: 1 canvas
+```
+
+Mode lirik manual multi-baris:
+```text
+.canvas Judul Lagu
+baris lirik pertama
+baris lirik kedua
+```
+
+**Cara kerja:**
+- `.canvas <judul lagu>` mencari track teratas di SoundCloud (untuk judul, artis, dan artwork), lalu mengambil lirik dari LRCLIB lewat `bratVideo.fetchLyrics()`.
+- `.canvas <judul> | <lirik 1> | <lirik 2>` atau input multi-baris memakai lirik manual; artwork tetap dicari dari judul lagu bila tersedia, fallback ke `assets/issei-art.jpg`.
+- Balas `1 canvas` pada pesan hasil `.scsearch` untuk membuat canvas dari track hasil tersebut.
+- Maksimal 6 baris lirik ditampilkan; baris dipilih dari pengulangan chorus bila ada, atau bagian tengah lirik bila tidak ada pengulangan.
+- Visual: background artwork blur + gradient gelap + glow oranye/ungu, glass card, chip `LYRIC CANVAS`, judul italic besar, artis, garis aksen, daftar lirik dengan baris pertama disorot, rail vertikal gradient, waveform dekoratif, dan noise halus.
+- Output JPEG 1080×1080 kualitas 94.
+- Service: `src/lib/services/lyricCanvas.js`
+- Plugin: `src/plugins/canvas/lyriccanvas.js`
+
 ### Mograph Video
 
 Fitur `.mograph` membuat video motion graphics ala TikTok edit dari lagu + lirik. Setiap baris lirik dikunci ke timestamp LRC lalu dibagi ke scene bergaya berbeda:
@@ -963,15 +1068,40 @@ Command owner:
 
 - Pemantauan memakai GitHub API (public repo tanpa token; isi `GITHUB_TOKEN` untuk private repo atau limit lebih aman).
 - Pengecekan pertama membuat baseline dan tidak mengirim notifikasi lama.
-- Jika ada commit baru, bot mengirim:
-  - repo, branch, jumlah commit
-  - daftar folder terdampak
-  - daftar file berubah + status (`baru`/`ubah`/`hapus`/`rename`) + jumlah baris ditambah/dihapus
-  - daftar pesan commit dan nama author
-  - link compare GitHub
+- Jika ada commit baru, bot mengirim kartu ringkas:
+  - header repo, branch, dan waktu commit
+  - statistik jumlah commit, file, dan folder
+  - daftar pesan commit bernomor beserta author
+  - daftar folder terdampak beserta jumlah file
+  - daftar file berubah dengan ikon status (`➕`/`✏️`/`➖`/`🔁`) + jumlah baris ditambah/dihapus
+  - link compare GitHub; `.github test` menampilkan contoh dengan file nyata dari commit terakhir
 - Channel diatur lewat `.setch` (atau `config.channel`).
 - Service: `src/lib/services/githubUpdate.js`
 - Plugin: `src/plugins/owner/github.js`
+
+### Script GitHub (Source Code)
+
+Fitur untuk semua pengguna untuk melihat source code yang dipakai bot langsung dari repository GitHub-nya lewat `.sc`.
+
+```text
+.sc                                    → ringkasan source code + struktur utama + bantuan
+.sc info                              → info repo + commit terakhir
+.sc list                              → daftar file root
+.sc list src/plugins/owner           → daftar isi folder
+.sc find soundcloud                  → cari nama file
+.sc src/plugins/owner/github.js      → kirim file sebagai dokumen
+.sc src/plugins/owner/github.js --text → kirim isi file sebagai teks (file kecil)
+```
+
+**Detail proses:**
+- Repo diambil dari `GITHUB_REPO` di `.env`, atau remote `origin` pada `.git/config`; default `manzxy/IsseiMD`. Branch dari `GITHUB_BRANCH` (default `main`).
+- Token memakai `GITHUB_TOKEN` / `GH_TOKEN` dari `.env`; tetap bisa membaca repo publik tanpa token.
+- `info` memakai `GET /repos/{repo}` + `GET /repos/{repo}/branches/{branch}` + tree commit.
+- `list` dan `find` memakai `GET /repos/{repo}/git/trees/{sha}?recursive=1` (cache 2 menit).
+- `<path>` memakai `GET /repos/{repo}/contents/{path}?ref={branch}`; file dikirim sebagai dokumen dengan mimetype sesuai ekstensi, atau sebagai teks bila memakai `--text`.
+- Output tidak menampilkan URL/link GitHub; hanya repo, branch, path, ukuran, dan informasi commit.
+- Service: `src/lib/services/githubScript.js`
+- Plugin: `src/plugins/info/sc.js`
 
 ---
 
@@ -1059,9 +1189,9 @@ Alias: `.weton`, `.primbonjawa`.
 
 | Area | Contoh Command |
 | --- | --- |
-| Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk` |
+| Umum | `.menu`, `.profile`, `.daftar`, `.setgender`, `.ceksn`, `.verify`, `.afk`, `.sc` (source code bot) |
 | Roleplay | `.rp`, `.waifulist`, `.husbulist`, `.lamarwaifu`, `.lamarhusbu`, `.kencan`, `.kencani`, `.sayang`, `.obrol`, `.tantangan`, `.anniversary`, `.kasihhadiah`, `.kenangan`, `.harem`, `.nikah`, `.quest`, `.waifuku`, `.husbuku` |
-| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.mograph`, `.fakechat`, `.fakewa`, `.iqc`, `.quickchat`, `.iphonechat`, `.vscode`, `.code`, `.codeeditor`, `.ping`, `.hd`, `.s`, `.toimg` |
+| AI & Media | `.obrol`, `.wink`, `.typography`, `.brat`, `.brats`, `.bratvideo`, `.lyricvideo`, `.mograph`, `.canvas`, `.lyriccanvas`, `.lirikcanvas`, `.canvaslirik`, `.soundcloud`, `.scdl`, `.scmp3`, `.scsearch`, `.scs`, `.ttsearch`, `.tts`, `.tiktoksearch`, `.ttcari`, `.fakechat`, `.fakewa`, `.iqc`, `.quickchat`, `.iphonechat`, `.vscode`, `.code`, `.codeeditor`, `.ping`, `.hd`, `.s`, `.toimg` |
 | Game | `.daily`, `.saldo`, `.slot`, `.top`, `.tg`, `.hint`, `.nyerah` |
 | Grup | `.welcome`, `.antilink`, `.tagall`, `.hidetag`, `.kick`, `.detect`, `.settheme`, `.autojadwalsholat` |
 | Primbon | `.primbon weton 27-12-1998`, `.primbon jodoh Manzxy 27-12-1998 | Dewi 14-02-1999`, `.primbon mimpi ular masuk rumah`, `.primbon nama Manzxy` |

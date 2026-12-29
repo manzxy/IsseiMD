@@ -153,7 +153,6 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
         `🎨 *Aksen:* ${result.accent}\n` +
         `⚙️ *Render:* ${result.size}×${result.size} • ${result.fps}fps\n` +
         (offsetSec ? `↔️ *Offset lirik:* ${offsetSec > 0 ? '+' : ''}${offsetSec} dtk\n` : '') +
-        (songSource ? `🛰️ *Sumber lagu:* ${songSource}\n` : '') +
         (result.clipped ? `✂️ *Potongan:* ${bratVideo.formatClock(result.clipStart)} – ${bratVideo.formatClock(result.clipEnd)}\n` : '')
     );
 }
@@ -161,7 +160,7 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
 module.exports = {
     name: 'Lyric Video',
     command: ['lyricvideo', 'lyricvid', 'lirikvideo', 'kinetic'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat video lirik kinetic typography dari lagu + lirik (auto YouTube/LRCLIB atau audio manual)',
     usage: '.lyricvideo <judul lagu/link>  |  reply audio + .lyricvideo <lirik>',
     limit: 1,

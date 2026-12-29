@@ -142,7 +142,6 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
         `⚙️ *Render:* ${result.width}×${result.height} • ${result.fps}fps`,
         '🎨 *Gaya:* Rose Code 9:16 + kode JS asli + efek & transisi halus',
         offsetSec ? `↔️ *Offset lirik:* ${offsetSec > 0 ? '+' : ''}${offsetSec} dtk` : '',
-        songSource ? `🛰️ *Sumber lagu:* ${songSource}` : '',
         result.clipped ? `✂️ *Potongan:* ${bratVideo.formatClock(result.clipStart)} – ${bratVideo.formatClock(result.clipEnd)}` : ''
     ].filter(Boolean).join('\n');
 }
@@ -150,7 +149,7 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
 module.exports = {
     name: 'VS Code Lyric Video',
     command: ['vscode', 'code', 'codeeditor'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat video lirik bergaya code editor Rose Code yang mengetik lirik lagu secara sinkron',
     usage: '.vscode <judul lagu/link>  |  reply audio + .vscode <lirik>',
     limit: 1,

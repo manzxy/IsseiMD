@@ -92,7 +92,7 @@ async function askAi(prompt) {
 module.exports = {
     name: 'Bing Suite',
     command: ['bing', 'bingimg', 'bingai', 'edge', 'copilot'],
-    category: 'tools',
+    category: 'search',
     order: 3,
     description: 'Pencarian web, gambar, dan chat AI menggunakan mesin Bing',
     usage: '.bing <teks> | .bingimg <teks> | .bingai <tanya>',

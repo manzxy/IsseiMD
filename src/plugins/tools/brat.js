@@ -63,7 +63,7 @@ function parseBratArgs(raw, quotedText = '') {
 module.exports = {
     name: 'Brat Sticker',
     command: ['brat', 'brats', 'bratsticker'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat stiker WebP gaya cover BRAT (default putih, warna bisa diatur)',
     usage: '.brat <teks>  |  .brat <warna> <teks>  |  .brat --color <warna> <teks>',
     limit: 0,

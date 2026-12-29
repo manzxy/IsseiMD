@@ -39,7 +39,7 @@ async function details(id) {
 module.exports = {
     name: 'Cari YouTube',
     command: ['ytsearch', 'yts', 'youtube', 'ytinfo'],
-    category: 'tools',
+    category: 'search',
     description: 'Cari video YouTube (button list) dan lihat infonya',
     usage: '.ytsearch <kata kunci> • .ytinfo <link|id>',
     limit: 0,

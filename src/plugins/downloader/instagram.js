@@ -1,4 +1,4 @@
-const { extractVideoId, fmtSize, download, BASE, SITE } = require('../../lib/services/instagram');
+const { extractVideoId, fmtSize, download } = require('../../lib/services/instagram');
 
 const SEND_GAP_MS = 350;
 const MAX_INLINE = 64 * 1024 * 1024;
@@ -31,7 +31,7 @@ module.exports = {
                 `• \`${prefix}${command} Df8VdhjRR61\`\n\n` +
                 `*Format:* /reel/ • /reels/ • /tv/ • /p/ • shortcode • link + query\n` +
                 `*Opsi:* \`-doc\` kirim sebagai file\n` +
-                `_Semua media dikirim (carousel/video/foto) • ${SITE}_`
+                `_Semua media dikirim (carousel/video/foto)_`
             );
         }
 
@@ -46,9 +46,7 @@ module.exports = {
                 `📷 *INSTAGRAM DOWNLOAD*\n\n` +
                 `📌 *ID:* ${data.id || id}\n` +
                 `🖼️ *Media:* ${data.count} item (${data.files.filter((f) => f.type === 'video').length} video, ${data.files.filter((f) => f.type === 'image').length} foto)\n` +
-                `💾 *Total:* ${fmtSize(data.totalBytes)}\n` +
-                `🌐 *Sumber:* ${BASE}\n` +
-                `🔗 ${data.url}`;
+                `💾 *Total:* ${fmtSize(data.totalBytes)}`;
 
             for (let i = 0; i < data.files.length; i++) {
                 const f = data.files[i];

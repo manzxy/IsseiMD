@@ -138,7 +138,6 @@ function captionFor({ title, artist, result, lyricSource, songSource, offsetSec 
         `🎨 *Warna:* ${result.bg} / ${result.ink}\n` +
         `⚙️ *Render:* ${result.size}×${result.size} • ${result.fps}fps\n` +
         (offsetSec ? `↔️ *Offset lirik:* ${offsetSec > 0 ? '+' : ''}${offsetSec} dtk\n` : '') +
-        (songSource ? `🛰️ *Sumber lagu:* ${songSource}\n` : '') +
         (result.clipped ? `✂️ *Potongan:* ${bratVideo.formatClock(result.clipStart)} – ${bratVideo.formatClock(result.clipEnd)}\n` : '')
     );
 }
@@ -178,7 +177,7 @@ async function deliver(sock, from, m, res, caption, asDoc = false) {
 module.exports = {
     name: 'Brat Video',
     command: ['bratvideo', 'bratvid'],
-    category: 'tools',
+    category: 'canvas',
     description: 'Buat video lirik lagu bergaya BRAT dari judul lagu/link YouTube atau audio + lirik manual',
     usage: '.bratvideo <judul lagu/link>  |  reply audio + .bratvideo <lirik>',
     limit: 1,

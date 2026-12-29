@@ -147,8 +147,7 @@ module.exports = {
             caption += `🎵 *Judul:* ${finalTitle}\n`;
             caption += `👤 *Channel:* ${finalChannel}\n`;
             caption += `⏱️ *Durasi:* ${formatDuration(finalDuration)}\n`;
-            caption += `💾 *Ukuran:* ${finalSize}\n`;
-            caption += `🔗 *Link:* ${targetVideo.url}\n\n`;
+            caption += `💾 *Ukuran:* ${finalSize}\n\n`;
             caption += `_Sedang mengirim audio, mohon tunggu..._`;
 
             // 4. Kirim Gambar Sampul (Thumbnail)

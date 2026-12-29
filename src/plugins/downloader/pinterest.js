@@ -95,7 +95,7 @@ const kb = (buf) => Math.round(buf.length / 1024);
 async function deliver(sock, from, m, { buf, url, title, asDoc }) {
     const ext = extOf(url);
     const fileName = `pinterest-${Date.now()}.${ext}`;
-    const caption = `📌 *PIN${title ? ` — ${title.slice(0, 100)}` : ''}*\n📦 ${kb(buf)} KB • ${BASE_URL}`;
+    const caption = `📌 *PIN${title ? ` — ${title.slice(0, 100)}` : ''}*\n📦 ${kb(buf)} KB`;
     if (asDoc) {
         return sock.sendMessage(from, {
             document: buf, mimetype: mimeOf(ext), fileName, caption
@@ -146,7 +146,7 @@ async function runSearch(sock, m, ctx) {
             `• \`${prefix}${command} kucing lucu -n 10\` — sampai ${MAX_SEND} gambar\n` +
             `• \`${prefix}${command} wallpaper -list\` — daftar link saja\n` +
             `• \`${prefix}${command} -more\` — halaman berikutnya\n\n` +
-            `_Sumber: ${BASE_URL}_\n_Unduh HD: \`${prefix}pindl <nomor>\` atau \`${prefix}pindl <link pin>\`_`
+            `_Unduh HD: \`${prefix}pindl <nomor>\` atau \`${prefix}pindl <link pin>\`_`
         );
     }
 

@@ -154,9 +154,7 @@ module.exports = {
             `👤 *Channel:* ${channel}\n` +
             `⏱️ *Durasi:* ${formatDuration(data.duration_sec)}\n` +
             `💾 *Ukuran:* ${fmtSize(data.filesize || data.buffer.length)}\n` +
-            `🎚️ *Bitrate:* ${data.bitrate || bitrate}\n` +
-            `🌐 *Sumber:* ${data.source}\n` +
-            `🔗 ${url}`;
+            `🎚️ *Bitrate:* ${data.bitrate || bitrate}`;
 
         const thumb = data.thumbnail;
         if (!asDoc && thumb) {

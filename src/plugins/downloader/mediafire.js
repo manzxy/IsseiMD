@@ -131,8 +131,7 @@ module.exports = {
             const caption = [
                 '📦 *MEDIAFIRE*',
                 `📄 ${name}`,
-                `📊 ${fmtBytes(file.len)}`,
-                `🔗 ${page.url}`
+                `📊 ${fmtBytes(file.len)}`
             ].join('\n');
 
             return await sock.sendMessage(from, {
